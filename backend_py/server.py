@@ -523,6 +523,13 @@ def get_budget_summary(event_id):
         'categories': categories, 'currency': budget['currency'] if budget else 'MXN',
     }
 
+# ─── INITIALIZE DB AT MODULE LOAD ─────────────────────────────
+# Runs when gunicorn imports server:app — NOT just when __main__
+try:
+    init_db()
+except Exception as _e:
+    print(f'DB init error: {_e}')
+
 try:
     init_photos_db()
 except Exception as _e:
