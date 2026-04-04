@@ -50,9 +50,32 @@ print(f"📁 BASE_DIR:  {BASE_DIR}")
 print(f"📁 FRONTEND:  {FRONTEND} {'✅' if FRONTEND.exists() else '❌ NOT FOUND'}")
 print(f"📁 DATA_DIR:  {DATA_DIR}")
 
+import logging, traceback
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s %(levelname)s %(name)s: %(message)s'
+)
+logger = logging.getLogger('eventos')
+
 app = Flask(__name__, static_folder=str(FRONTEND), static_url_path='')
 app.config['JSON_ENSURE_ASCII'] = False
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100 MB máximo por request
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100 MB
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    """Return JSON for all unhandled exceptions."""
+    tb = traceback.format_exc()
+    logger.error(f"Unhandled exception: {e}\n{tb}")
+    if hasattr(e, 'code') and isinstance(e.code, int):
+        # HTTP exceptions (404, 405, etc.)
+        return jsonify({'error': {'code': str(e.code), 'message': str(e)}}), e.code
+    return jsonify({'error': {'code': 'SERVER_ERROR', 'message': str(e), 'detail': tb.split('\n')[-2]}}), 500
+
+@app.errorhandler(500)
+def handle_500(e):
+    tb = traceback.format_exc()
+    logger.error(f"500 error: {e}\n{tb}")
+    return jsonify({'error': {'code': 'SERVER_ERROR', 'message': str(e)}}), 500
 
 # ─── CORS & OPTIONS ────────────────────────────────────────────
 @app.after_request
