@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Invitado — EventOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080a0f;--surface:#161b28;--surface2:#1c2235;--lime:#b8ff35;--lime-dim:rgba(184,255,53,0.1);--lime-border:rgba(184,255,53,0.2);--white:#e8ecf4;--muted:#5c6480;--muted2:#8892b0;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--red:#ef4444;--green:#10b981;--amber:#f59e0b}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--white);min-height:100vh;-webkit-font-smoothing:antialiased}
+.hero-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.event-banner{background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%);border-bottom:1px solid var(--border);padding:32px 24px;text-align:center}
+.event-name{font-family:'Syne',sans-serif;font-size:clamp(22px,4vw,36px);font-weight:800;letter-spacing:-.03em;margin-bottom:8px}
+.event-meta{font-size:13px;color:var(--muted2);display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.page{max-width:560px;margin:0 auto;padding:32px 20px}
+.step{display:none}
+.step.active{display:block}
+.step-header{margin-bottom:28px}
+.step-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.step-sub{font-size:14px;color:var(--muted2);font-weight:300}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--muted2);margin-bottom:6px}
+.form-label.req::after{content:' *';color:var(--red)}
+.form-control{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:11px 14px;color:var(--white);font-size:14px;outline:none;transition:border-color .15s;font-family:'Figtree',sans-serif}
+.form-control:focus{border-color:var(--lime);box-shadow:0 0 0 3px var(--lime-dim)}
+.form-control::placeholder{color:var(--muted)}
+select.form-control option{background:var(--surface)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:480px){.form-row{grid-template-columns:1fr}}
+textarea.form-control{resize:vertical;min-height:80px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 28px;border-radius:8px;border:none;cursor:pointer;font-size:15px;font-weight:600;font-family:'Figtree',sans-serif;transition:all .15s;width:100%}
+.btn-primary{background:var(--lime);color:#080a0f}
+.btn-primary:hover{background:#9de020;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--muted2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--white)}
+.sep{border:none;border-top:1px solid var(--border);margin:24px 0}
+.allergy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.allergy-chip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;font-size:13px;transition:all .15s;user-select:none}
+.allergy-chip:hover{border-color:var(--amber);background:rgba(245,158,11,.06)}
+.allergy-chip.selected{border-color:var(--amber);background:rgba(245,158,11,.12);color:var(--amber)}
+.allergy-chip input{display:none}
+.alert{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+.alert-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:var(--red)}
+.alert-success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);color:var(--green)}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--lime);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-steps{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:32px}
+.ps{width:28px;height:28px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--muted);transition:all .3s}
+.ps.done{background:var(--lime);border-color:var(--lime);color:#080a0f}
+.ps.active{border-color:var(--lime);color:var(--lime)}
+.ps-line{height:2px;width:40px;background:var(--border2);transition:background .3s}
+.ps-line.done{background:var(--lime)}
+/* QR success */
+.qr-success{text-align:center;padding:16px 0}
+.qr-img{width:220px;height:220px;border-radius:12px;border:2px solid var(--lime-border);box-shadow:0 0 40px var(--lime-dim)}
+.qr-name{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;margin:16px 0 4px;letter-spacing:-.02em}
+.qr-detail{font-size:13px;color:var(--muted2)}
+.rsvp-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.rsvp-opt{padding:14px;border-radius:8px;border:2px solid var(--border2);background:var(--surface);cursor:pointer;text-align:center;transition:all .2s;user-select:none}
+.rsvp-opt:hover{border-color:var(--lime-border)}
+.rsvp-opt.selected{border-color:var(--lime);background:var(--lime-dim)}
+.rsvp-opt .opt-icon{font-size:24px;margin-bottom:6px}
+.rsvp-opt .opt-label{font-size:14px;font-weight:600}
+.rsvp-opt .opt-sub{font-size:11px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="hero-bar">
+  <div class="logo"><span class="logo-dot"></span> EventOS</div>
+  <span style="font-size:12px;color:var(--muted)">Registro de invitado</span>
+</div>
+
+<div class="event-banner" id="event-banner">
+  <div style="font-size:28px;margin-bottom:8px">🎟</div>
+  <div class="event-name" id="event-name">Cargando evento...</div>
+  <div class="event-meta" id="event-meta"></div>
+</div>
+
+<div class="page">
+  <div class="progress-steps" id="progress-steps">
+    <div class="ps active" id="ps1">1</div>
+    <div class="ps-line" id="pl1"></div>
+    <div class="ps" id="ps2">2</div>
+    <div class="ps-line" id="pl2"></div>
+    <div class="ps" id="ps3">3</div>
+  </div>
+
+  <!-- Step 1: Datos personales -->
+  <div class="step active" id="step1">
+    <div class="step-header">
+      <div class="step-title">¡Hola! Cuéntanos quién eres</div>
+      <div class="step-sub">Necesitamos tus datos para preparar tu acceso al evento</div>
+    </div>
+    <div id="step1-error"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="reg-fname" placeholder="Juan" autofocus></div>
+      <div class="form-group"><label class="form-label">Apellido</label><input class="form-control" id="reg-lname" placeholder="García"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="reg-email" placeholder="juan@email.com"></div>
+    <div class="form-group"><label class="form-label">WhatsApp / Teléfono</label><input class="form-control" id="reg-phone" placeholder="+52 55 1234 5678"></div>
+    <div class="form-group"><label class="form-label">¿Vienes en grupo o familia?</label><input class="form-control" id="reg-group" placeholder="Familia García, Mesa 1..."></div>
+    <div class="sep"></div>
+    <button class="btn btn-primary" onclick="nextStep(1)">Continuar →</button>
+  </div>
+
+  <!-- Step 2: Dieta y alergias -->
+  <div class="step" id="step2">
+    <div class="step-header">
+      <div class="step-title">Alimentación</div>
+      <div class="step-sub">Para que el catering pueda atenderte correctamente</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">¿Tienes alguna restricción alimentaria?</label>
+      <div class="allergy-grid">
+        <label class="allergy-chip" onclick="toggleAllergy(this,'gluten')"><input type="checkbox">🌾 Gluten</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'lacteos')"><input type="checkbox">🥛 Lácteos</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'mariscos')"><input type="checkbox">🦐 Mariscos</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'frutos-secos')"><input type="checkbox">🥜 Frutos secos</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'huevo')"><input type="checkbox">🥚 Huevo</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'soja')"><input type="checkbox">🫘 Soja</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'pescado')"><input type="checkbox">🐟 Pescado</label>
+        <label class="allergy-chip" onclick="toggleAllergy(this,'maiz')"><input type="checkbox">🌽 Maíz</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Perfil de dieta</label>
+      <select class="form-control" id="reg-diet-type">
+        <option value="">Sin restricciones especiales</option>
+        <option value="vegetariano">🥦 Vegetariano</option>
+        <option value="vegano">🌱 Vegano</option>
+        <option value="sin-gluten">Sin gluten (celíaco)</option>
+        <option value="kosher">Kosher</option>
+        <option value="halal">Halal</option>
+        <option value="bajo-sodio">Bajo en sodio</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Notas adicionales para el catering</label><textarea class="form-control" id="reg-diet-notes" placeholder="Otras restricciones, preferencias..."></textarea></div>
+    <div class="sep"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Atrás</button>
+      <button class="btn btn-primary" onclick="nextStep(2)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: RSVP confirmation -->
+  <div class="step" id="step3">
+    <div class="step-header">
+      <div class="step-title">¿Confirmas tu asistencia?</div>
+      <div class="step-sub">Tu respuesta ayuda a organizar mejor el evento</div>
+    </div>
+    <div class="rsvp-options">
+      <div class="rsvp-opt selected" id="rsvp-yes" onclick="selectRsvp('confirmed')">
+        <div class="opt-icon">🎉</div>
+        <div class="opt-label">¡Sí asistiré!</div>
+        <div class="opt-sub">Confirmo mi asistencia</div>
+      </div>
+      <div class="rsvp-opt" id="rsvp-no" onclick="selectRsvp('declined')">
+        <div class="opt-icon">😔</div>
+        <div class="opt-label">No podré ir</div>
+        <div class="opt-sub">No podré asistir</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div id="step3-error"></div>
+    <button class="btn btn-primary" id="submit-btn" onclick="submitRegistration()">
+      Completar registro
+    </button>
+    <button class="btn btn-ghost" style="margin-top:10px" onclick="goStep(2)">← Atrás</button>
+  </div>
+
+  <!-- Step 4: QR success -->
+  <div class="step" id="step4">
+    <div class="qr-success">
+      <div style="font-size:48px;margin-bottom:12px;animation:bounce 1s ease infinite">🎉</div>
+      <div class="qr-name" id="success-name"></div>
+      <div class="qr-detail" id="success-detail">¡Registro completado! Este es tu código de acceso</div>
+      <div style="margin:24px 0">
+        <img id="qr-image" class="qr-img" src="" alt="Tu código QR">
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:16px;text-align:left;font-size:13px;color:var(--muted2)">
+        <div style="font-weight:600;color:var(--white);margin-bottom:8px">📱 Cómo usar tu QR</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div>1. Guarda o toma captura de pantalla de este QR</div>
+          <div>2. Preséntalo en la entrada del evento</div>
+          <div>3. El staff lo escaneará para confirmar tu entrada</div>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <button class="btn btn-ghost" onclick="downloadQR()">⬇ Guardar QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let eventId = null;
+let eventData = null;
+let selectedAllergies = [];
+let selectedRsvp = 'confirmed';
+let registeredGuestId = null;
+let qrImageData = null;
+
+// Get event from URL: /registro?e=EVENT_ID  or  /registro/EVENT_SLUG
+function getEventIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('e') || params.get('event');
+}
+
+async function loadEvent() {
+  const eid = getEventIdFromUrl();
+  if (!eid) {
+    document.getElementById('event-name').textContent = 'Evento no especificado';
+    document.getElementById('event-meta').textContent = 'Enlace de registro inválido';
+    return;
+  }
+  eventId = eid;
+
+  try {
+    // We need a public endpoint — use a demo token or public route
+    const r = await fetch(`${API}/events/public/${eid}`);
+    if (r.ok) {
+      eventData = (await r.json()).event;
+      document.getElementById('event-name').textContent = eventData.name;
+      const meta = [];
+      if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+      if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${eventData.city}` : ''));
+      document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+    }
+  } catch(e) {
+    // Silently continue — event name loaded from URL param if any
+    const name = new URLSearchParams(window.location.search).get('name');
+    if (name) document.getElementById('event-name').textContent = decodeURIComponent(name);
+  }
+}
+
+function toggleAllergy(el, allergen) {
+  el.classList.toggle('selected');
+  if (el.classList.contains('selected')) {
+    if (!selectedAllergies.includes(allergen)) selectedAllergies.push(allergen);
+  } else {
+    selectedAllergies = selectedAllergies.filter(a => a !== allergen);
+  }
+}
+
+function selectRsvp(val) {
+  selectedRsvp = val;
+  document.getElementById('rsvp-yes').classList.toggle('selected', val === 'confirmed');
+  document.getElementById('rsvp-no').classList.toggle('selected', val === 'declined');
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  updateProgress(n);
+  window.scrollTo(0, 0);
+}
+
+function updateProgress(n) {
+  for (let i = 1; i <= 3; i++) {
+    const ps = document.getElementById('ps' + i);
+    ps.classList.toggle('active', i === n);
+    ps.classList.toggle('done', i < n);
+    if (i < 3) {
+      document.getElementById('pl' + i)?.classList.toggle('done', i < n);
+    }
+  }
+}
+
+function nextStep(current) {
+  if (current === 1) {
+    const fname = document.getElementById('reg-fname').value.trim();
+    if (!fname) {
+      document.getElementById('step1-error').innerHTML = '<div class="alert alert-error">⚠ El nombre es requerido</div>';
+      document.getElementById('reg-fname').focus();
+      return;
+    }
+    document.getElementById('step1-error').innerHTML = '';
+  }
+  goStep(current + 1);
+}
+
+async function submitRegistration() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Registrando...';
+  document.getElementById('step3-error').innerHTML = '';
+
+  const dietNotes = [];
+  const dietType = document.getElementById('reg-diet-type').value;
+  if (dietType) dietNotes.push(dietType);
+  const extra = document.getElementById('reg-diet-notes').value.trim();
+  if (extra) dietNotes.push(extra);
+
+  const body = {
+    first_name: document.getElementById('reg-fname').value.trim(),
+    last_name: document.getElementById('reg-lname').value.trim(),
+    email: document.getElementById('reg-email').value.trim(),
+    phone: document.getElementById('reg-phone').value.trim(),
+    group_name: document.getElementById('reg-group').value.trim(),
+    rsvp_status: selectedRsvp,
+    dietary_notes: dietNotes.join(' · ') || null,
+    allergies: selectedAllergies.map(a => ({ allergen_type: a, severity: 'intolerance' }))
+  };
+
+  try {
+    // Use public registration endpoint
+    const r = await fetch(`${API}/events/public/${eventId}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data?.error?.message || 'Error al registrar');
+
+    registeredGuestId = data.guest.id;
+
+    // Load QR
+    const qrR = await fetch(`${API}/events/public/${eventId}/guests/${registeredGuestId}/qr`);
+    const qrData = await qrR.json();
+    qrImageData = qrData.qr?.image_data;
+
+    document.getElementById('success-name').textContent = `${body.first_name} ${body.last_name}`;
+    if (qrImageData) document.getElementById('qr-image').src = qrImageData;
+    goStep(4);
+    document.querySelector('.progress-steps').style.display = 'none';
+
+  } catch(e) {
+    document.getElementById('step3-error').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    btn.disabled = false;
+    btn.innerHTML = 'Completar registro';
+  }
+}
+
+function downloadQR() {
+  if (!qrImageData) return;
+  const a = document.createElement('a');
+  a.href = qrImageData;
+  a.download = 'mi-qr-evento.png';
+  a.click();
+}
+
+// Init
+loadEvent();
+</script>
+<style>
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+</style>
+</body>
+</html>

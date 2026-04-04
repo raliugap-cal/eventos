@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Base de datos local (Railway usa volumen persistente)
+backend_py/data/
+*.db
+*.sqlite3
+
+# Node (carpetas del proyecto anterior, no usadas)
+node_modules/
+backend/
+
+# Entorno
+.env
+.env.local
+venv/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

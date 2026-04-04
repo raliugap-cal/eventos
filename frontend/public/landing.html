@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventOS — Eventos & Galerías</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7f3ee;--cream2:#ede8e0;--cream3:#e0d8cc;--ink:#1a1714;--ink2:#3d3830;--ink3:#6b6358;--gold:#c9a84c;--gold2:#a8873a;--gold-dim:rgba(201,168,76,0.12);--gold-border:rgba(201,168,76,0.3);--red-accent:#c04a3a;--border:rgba(26,23,20,0.1);--border2:rgba(26,23,20,0.18);--serif:'Playfair Display',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;--shadow:0 4px 24px rgba(26,23,20,0.1);--shadow-lg:0 12px 48px rgba(26,23,20,0.15)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.6}
+nav{position:sticky;top:0;z-index:100;background:rgba(247,243,238,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between}
+.nav-brand{font-family:var(--serif);font-size:22px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+.nav-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{font-size:13px;color:var(--ink3);transition:color .2s;letter-spacing:.02em}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{background:var(--ink);color:var(--cream)!important;padding:9px 22px;border-radius:99px;font-size:13px!important;transition:background .2s,transform .2s!important}
+.nav-cta:hover{background:var(--ink2)!important;transform:translateY(-1px)}
+.hero{padding:90px 40px 72px;max-width:1160px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.hero-eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;font-weight:500}
+.hero-title{font-family:var(--serif);font-size:clamp(38px,5vw,64px);line-height:1.05;letter-spacing:-.03em;font-weight:900;margin-bottom:18px}
+.hero-title em{color:var(--gold);font-style:italic}
+.hero-sub{font-size:16px;color:var(--ink3);line-height:1.7;font-weight:300;margin-bottom:32px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn-ink{background:var(--ink);color:var(--cream);padding:12px 26px;border-radius:99px;font-size:14px;font-weight:500;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;font-family:var(--sans)}
+.btn-ink:hover{background:var(--ink2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.btn-outline{background:transparent;color:var(--ink);padding:11px 24px;border-radius:99px;font-size:14px;font-weight:500;border:1.5px solid var(--border2);cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;font-family:var(--sans)}
+.btn-outline:hover{border-color:var(--ink);transform:translateY(-2px)}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hg-cell{border-radius:12px;overflow:hidden;background:var(--cream2);min-height:140px;display:flex;align-items:center;justify-content:center;font-size:36px}
+.hg-cell.tall{grid-row:span 2;border-radius:14px;min-height:300px;font-size:56px}
+.hero-badge{position:absolute;bottom:-12px;left:-8px;background:var(--gold);color:var(--ink);padding:9px 16px;border-radius:10px;font-size:11px;font-weight:600;box-shadow:var(--shadow)}
+.hero-right{position:relative}
+.divider{border:none;border-top:1px solid var(--border);margin:0}
+.section{padding:72px 40px;max-width:1160px;margin:0 auto}
+.section-eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;font-weight:500}
+.section-title{font-family:var(--serif);font-size:clamp(26px,3.2vw,42px);font-weight:700;letter-spacing:-.025em;line-height:1.1;margin-bottom:10px}
+.section-sub{font-size:14px;color:var(--ink3);line-height:1.7;font-weight:300}
+.section-hdr{margin-bottom:44px}
+.events-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.ev-card{background:white;border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .3s,box-shadow .3s;cursor:pointer}
+.ev-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.ev-cover{position:relative;height:200px;background:var(--cream2);overflow:hidden}
+.ev-cover img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.ev-card:hover .ev-cover img{transform:scale(1.04)}
+.ev-cover-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:44px}
+.ev-badge{position:absolute;top:10px;left:10px;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.05em;backdrop-filter:blur(6px)}
+.badge-live{background:rgba(192,74,58,.9);color:white}
+.badge-pub{background:rgba(26,23,20,.7);color:white}
+.badge-end{background:rgba(107,99,88,.7);color:white}
+.ev-photo-badge{position:absolute;bottom:10px;right:10px;background:rgba(26,23,20,.75);color:white;padding:3px 9px;border-radius:99px;font-size:11px;backdrop-filter:blur(4px)}
+.ev-body{padding:18px}
+.ev-date{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.ev-title{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px;line-height:1.2}
+.ev-venue{font-size:12px;color:var(--ink3)}
+.ev-foot{padding:10px 18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.ev-foot-label{font-size:11px;color:var(--ink3)}
+.ev-foot-btn{background:var(--ink);color:var(--cream);padding:5px 14px;border-radius:99px;font-size:11px;font-weight:500;transition:background .15s}
+.ev-foot-btn:hover{background:var(--ink2)}
+.how-bg{background:var(--ink);color:var(--cream);padding:72px 40px}
+.how-inner{max-width:1160px;margin:0 auto}
+.how-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:48px}
+.how-step{text-align:center}
+.how-num{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold-border);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:18px;font-weight:700;color:var(--gold);margin:0 auto 16px}
+.how-step h3{font-family:var(--serif);font-size:17px;font-weight:700;margin-bottom:8px}
+.how-step p{font-size:13px;color:rgba(247,243,238,.55);line-height:1.7;font-weight:300}
+.qr-bg{padding:72px 40px;background:var(--cream2)}
+.qr-inner{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.qr-card{background:white;border-radius:18px;padding:28px;box-shadow:var(--shadow-lg);text-align:center}
+.qr-icon{width:120px;height:120px;border:2px solid var(--gold-border);border-radius:10px;margin:0 auto 14px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:44px}
+.qr-name{font-family:var(--serif);font-size:17px;font-weight:700;margin-bottom:3px}
+.qr-event{font-size:12px;color:var(--ink3);margin-bottom:12px}
+.qr-verified{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;background:var(--gold-dim);border:1px solid var(--gold-border);border-radius:99px;font-size:11px;font-weight:600;color:var(--gold2)}
+.modal-wrap{position:fixed;inset:0;background:rgba(26,23,20,.8);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
+.modal-wrap.open{opacity:1}
+.modal-box{background:var(--cream);border-radius:20px;width:100%;max-width:500px;padding:34px;animation:mIn .3s ease;box-shadow:var(--shadow-lg)}
+@keyframes mIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+.modal-title{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.modal-sub{font-size:13px;color:var(--ink3);margin-bottom:22px;line-height:1.6}
+.f-label{display:block;font-size:11px;font-weight:500;color:var(--ink2);margin-bottom:5px;letter-spacing:.04em;text-transform:uppercase}
+.f-input{width:100%;background:white;border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--ink);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s}
+.f-input:focus{border-color:var(--gold)}
+.f-input::placeholder{color:var(--ink3)}
+.f-err{font-size:12px;color:var(--red-accent);margin-top:4px;display:none}
+.modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+.btn-sec{background:transparent;color:var(--ink);border:1.5px solid var(--border2);padding:9px 20px;border-radius:99px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--sans);transition:all .15s}
+.btn-sec:hover{border-color:var(--ink)}
+.btn-prim{background:var(--ink);color:var(--cream);padding:9px 22px;border-radius:99px;font-size:13px;font-weight:500;border:none;cursor:pointer;font-family:var(--sans);transition:all .15s;display:flex;align-items:center;gap:6px}
+.btn-prim:hover{background:var(--ink2)}
+.btn-prim:disabled{opacity:.5;cursor:not-allowed}
+.spinner{width:14px;height:14px;border:2px solid rgba(247,243,238,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sk{background:linear-gradient(90deg,var(--cream2) 25%,var(--cream3) 50%,var(--cream2) 75%);background-size:200%;animation:shimmer 1.5s infinite;border-radius:12px}
+@keyframes shimmer{0%{background-position:200%}100%{background-position:-200%}}
+.empty-wrap{text-align:center;padding:72px 20px;color:var(--ink3)}
+.empty-ic{font-size:52px;margin-bottom:14px;opacity:.4;display:block}
+.empty-t{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.empty-s{font-size:13px;line-height:1.7;max-width:360px;margin:0 auto}
+#toast-wrap{position:fixed;bottom:18px;right:18px;z-index:9998;display:flex;flex-direction:column;gap:7px}
+.toast{padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;background:var(--ink);color:var(--cream);box-shadow:var(--shadow);animation:tIn .3s ease}
+@keyframes tIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+footer{background:var(--ink);color:var(--cream);padding:44px 40px 28px}
+.f-top{max-width:1160px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:28px;flex-wrap:wrap;margin-bottom:36px}
+.f-brand{font-family:var(--serif);font-size:19px;font-weight:900;margin-bottom:6px}
+.f-tag{font-size:12px;color:rgba(247,243,238,.4)}
+.f-col h4{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(247,243,238,.35);margin-bottom:12px}
+.f-col a{display:block;font-size:13px;color:rgba(247,243,238,.6);margin-bottom:7px;transition:color .2s}
+.f-col a:hover{color:var(--cream)}
+.f-bottom{max-width:1160px;margin:0 auto;border-top:1px solid rgba(247,243,238,.1);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11px;color:rgba(247,243,238,.25)}
+@media(max-width:860px){nav{padding:0 20px}.nav-links{display:none}.hero{grid-template-columns:1fr;padding:56px 20px 44px;gap:32px}.hero-right{display:none}.section{padding:56px 20px}.how-bg{padding:56px 20px}.how-steps{grid-template-columns:1fr}.qr-bg{padding:56px 20px}.qr-inner{grid-template-columns:1fr}.events-grid{grid-template-columns:1fr}footer{padding:36px 20px 20px}}
+</style>
+</head>
+<body>
+<div id="toast-wrap"></div>
+
+<nav>
+  <div class="nav-brand"><span class="nav-dot"></span>EventOS</div>
+  <div class="nav-links">
+    <a href="#eventos">Eventos</a>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#qr-acceso">Mi QR</a>
+    <a href="/app.html" class="nav-cta">Panel admin →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div style="max-width:1160px;margin:0 auto">
+<div class="hero">
+  <div>
+    <div class="hero-eyebrow">Plataforma de eventos y memorias</div>
+    <h1 class="hero-title">Cada momento<br>merece ser<br><em>recordado.</em></h1>
+    <p class="hero-sub">Encuentra tu evento, usa tu código QR y descarga todas las fotos en alta resolución. Sin cuentas, sin complicaciones.</p>
+    <div class="hero-actions">
+      <a href="#eventos" class="btn-ink">Explorar eventos →</a>
+      <button class="btn-outline" onclick="openQRModal()">🔍 Tengo un QR</button>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-grid">
+      <div class="hg-cell tall">🥂</div>
+      <div class="hg-cell">💃</div>
+      <div class="hg-cell">🎂</div>
+    </div>
+    <div class="hero-badge">📸 +1,200 fotos esta semana</div>
+  </div>
+</div>
+</div>
+
+<hr class="divider">
+
+<!-- EVENTS -->
+<div class="section" id="eventos">
+  <div class="section-hdr">
+    <div class="section-eyebrow">Galería de eventos</div>
+    <h2 class="section-title">Eventos publicados</h2>
+    <p class="section-sub">Encuentra tu evento y accede a las fotos con tu código QR de invitado.</p>
+  </div>
+  <div id="events-container">
+    <div class="events-grid">
+      <div class="sk" style="height:360px"></div>
+      <div class="sk" style="height:360px"></div>
+      <div class="sk" style="height:360px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="how-bg" id="como-funciona">
+  <div class="how-inner">
+    <div style="text-align:center;max-width:580px;margin:0 auto">
+      <div class="section-eyebrow" style="color:var(--gold)">El proceso</div>
+      <h2 class="section-title" style="color:var(--cream)">Tres pasos para<br>tus memorias</h2>
+    </div>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <h3>Encuentra tu evento</h3>
+        <p>Busca en nuestra galería el evento al que asististe o usa el enlace directo que te compartió el organizador.</p>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <h3>Ingresa tu código QR</h3>
+        <p>El QR que recibiste al registrarte es tu pase exclusivo. Con él accedes a la galería completa de fotos del evento.</p>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <h3>Descarga sin límites</h3>
+        <p>Descarga foto por foto o todas de una vez. Sin marcas de agua, en alta resolución, para siempre.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR ACCESS -->
+<div class="qr-bg" id="qr-acceso">
+  <div class="qr-inner">
+    <div>
+      <div class="section-eyebrow">Acceso exclusivo</div>
+      <h2 class="section-title">¿Ya tienes<br>tu código QR?</h2>
+      <p class="section-sub" style="margin-bottom:24px">Tu QR es único e intransferible. Con él accedes a todas las fotos del evento y las puedes descargar en alta resolución sin ningún costo adicional.</p>
+      <button class="btn-ink" onclick="openQRModal()">Ingresar mi código →</button>
+    </div>
+    <div class="qr-card">
+      <div class="qr-icon">📱</div>
+      <div class="qr-name">Tu nombre aquí</div>
+      <div class="qr-event">Nombre del evento · 2025</div>
+      <div class="qr-verified">✓ Acceso verificado · Fotos disponibles</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="f-top">
+    <div><div class="f-brand">EventOS</div><div class="f-tag">Gestión y memorias de eventos sociales</div></div>
+    <div class="f-col"><h4>Para invitados</h4><a href="#eventos">Ver eventos</a><a href="#qr-acceso">Acceder con QR</a><a href="/registro.html">Registrarme</a></div>
+    <div class="f-col"><h4>Organizadores</h4><a href="/app.html">Panel de control</a><a href="/app.html">Crear evento</a><a href="/app.html">Subir fotos</a></div>
+  </div>
+  <div class="f-bottom"><span>© 2025 EventOS · Todos los derechos reservados.</span><span>Hecho con ♥ para que cada momento dure para siempre.</span></div>
+</footer>
+
+<!-- QR MODAL -->
+<div class="modal-wrap" id="qr-modal" onclick="handleOverlay(event)">
+  <div class="modal-box">
+    <div class="modal-title">Acceder con tu QR</div>
+    <div class="modal-sub">Ingresa el token de tu código QR para acceder a la galería completa de fotos de tu evento.</div>
+    <div>
+      <label class="f-label">Token QR</label>
+      <input type="text" class="f-input" id="qr-input" placeholder="Pega aquí el token de tu QR…" autocomplete="off" spellcheck="false">
+      <div class="f-err" id="qr-err">Token no válido. Verifica que lo hayas copiado correctamente.</div>
+    </div>
+    <p style="font-size:11px;color:var(--ink3);margin-top:8px;line-height:1.5">¿Dónde está mi token? Abre el enlace <strong>/acceso.html</strong> que recibiste al registrarte.</p>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="closeQRModal()">Cancelar</button>
+      <button class="btn-prim" id="qr-btn" onclick="submitQR()"><span id="qr-btn-text">Ver mis fotos →</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='/api';
+
+function showToast(msg){const e=document.createElement('div');e.className='toast';e.textContent=msg;document.getElementById('toast-wrap').appendChild(e);setTimeout(()=>{e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(()=>e.remove(),300)},3000)}
+
+function openQRModal(){const m=document.getElementById('qr-modal');m.style.display='flex';setTimeout(()=>m.classList.add('open'),10);document.getElementById('qr-input').focus()}
+function closeQRModal(){const m=document.getElementById('qr-modal');m.classList.remove('open');setTimeout(()=>m.style.display='none',250);document.getElementById('qr-err').style.display='none'}
+function handleOverlay(e){if(e.target===document.getElementById('qr-modal'))closeQRModal()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQRModal()})
+document.addEventListener('DOMContentLoaded',()=>{document.getElementById('qr-input')?.addEventListener('keypress',e=>{if(e.key==='Enter')submitQR()})})
+
+async function submitQR(){
+  const token=document.getElementById('qr-input')?.value?.trim();
+  const errEl=document.getElementById('qr-err');
+  const btn=document.getElementById('qr-btn');
+  const btnText=document.getElementById('qr-btn-text');
+  if(!token){errEl.style.display='block';return}
+  btn.disabled=true;btnText.innerHTML='<span class="spinner"></span>';
+  try{
+    const r=await fetch(`${API}/checkin/validate/${token}`);
+    const data=await r.json();
+    if(!r.ok||!data.valid)throw new Error('invalid');
+    closeQRModal();
+    // Redirect to gallery — find event from token
+    window.location.href=`/galeria.html?t=${encodeURIComponent(token)}`;
+  }catch(e){
+    errEl.style.display='block';
+    btn.disabled=false;btnText.textContent='Ver mis fotos →';
+  }
+}
+
+function getEmoji(name){const n=(name||'').toLowerCase();if(n.includes('boda')||n.includes('matrim'))return'💍';if(n.includes('quince')||n.includes(' xv'))return'🌹';if(n.includes('cumple'))return'🎂';if(n.includes('gala'))return'🏆';if(n.includes('corp'))return'🏢';if(n.includes('grad'))return'🎓';return'🎉'}
+
+function fmtDate(d){if(!d)return'';return new Date(d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}
+
+async function loadEvents(){
+  const cont=document.getElementById('events-container');
+  try{
+    const r=await fetch(`${API}/public/events`);
+    const {events}=await r.json();
+    if(!events||!events.length){
+      cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">📸</span><div class="empty-t">Próximamente</div><div class="empty-s">Aún no hay eventos publicados. Vuelve pronto para ver las galerías.</div></div>`;
+      return;
+    }
+    cont.innerHTML=`<div class="events-grid">${events.map(e=>{
+      const sl={live:['badge-live','● EN VIVO'],published:['badge-pub','Próximo'],ended:['badge-end','Finalizado']};
+      const [sc,sl2]=(sl[e.status]||['badge-pub',e.status]);
+      const has=e.photo_count>0;
+      return `<div class="ev-card" onclick="window.location='/galeria.html?e=${e.id}'">
+        <div class="ev-cover">
+          ${e.cover_thumb?`<img src="${e.cover_thumb}" alt="${e.name}" loading="lazy">`:`<div class="ev-cover-ph">${getEmoji(e.name)}</div>`}
+          <span class="ev-badge ${sc}">${sl2}</span>
+          ${has?`<span class="ev-photo-badge">📸 ${e.photo_count}</span>`:''}
+        </div>
+        <div class="ev-body">
+          <div class="ev-date">${fmtDate(e.starts_at)}</div>
+          <div class="ev-title">${e.name}</div>
+          ${e.venue_name||e.city?`<div class="ev-venue">📍 ${[e.venue_name,e.city].filter(Boolean).join(', ')}</div>`:''}
+        </div>
+        <div class="ev-foot">
+          <span class="ev-foot-label">${has?`${e.photo_count} foto${e.photo_count!==1?'s':''} disponibles`:'Galería próximamente'}</span>
+          <span class="ev-foot-btn">${has?'Ver galería →':'Ver evento →'}</span>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+    setTimeout(()=>{document.querySelectorAll('.ev-card').forEach((c,i)=>{c.style.opacity='0';c.style.transform='translateY(18px)';c.style.transition=`opacity .45s ${i*.07}s ease,transform .45s ${i*.07}s ease`;setTimeout(()=>{c.style.opacity='1';c.style.transform='none'},50)})},50);
+  }catch(ex){cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">⚠</span><div class="empty-t">Error</div><div class="empty-s">${ex.message}</div></div>`}
+}
+
+loadEvents();
+const p=new URLSearchParams(location.search);
+if(p.get('t')){openQRModal();document.getElementById('qr-input').value=p.get('t')}
+</script>
+</body>
+</html>

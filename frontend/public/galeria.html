@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galería — EventOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7f3ee;--cream2:#ede8e0;--ink:#1a1714;--ink2:#3d3830;--ink3:#6b6358;--gold:#c9a84c;--gold2:#a8873a;--gold-dim:rgba(201,168,76,0.12);--gold-border:rgba(201,168,76,0.3);--border:rgba(26,23,20,0.1);--border2:rgba(26,23,20,0.18);--serif:'Playfair Display',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;--shadow:0 4px 24px rgba(26,23,20,0.1);--shadow-lg:0 16px 56px rgba(26,23,20,0.18)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
+
+/* NAV */
+nav{background:rgba(247,243,238,0.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 36px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.nav-brand{font-family:var(--serif);font-size:20px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
+.nav-back{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink3);cursor:pointer;transition:color .2s;background:none;border:none;font-family:var(--sans)}
+.nav-back:hover{color:var(--ink)}
+
+/* HERO EVENT */
+.event-hero{padding:48px 36px 36px;max-width:1160px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end}
+.event-date{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:10px}
+.event-title{font-family:var(--serif);font-size:clamp(32px,5vw,58px);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:10px}
+.event-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink3)}
+.event-meta span{display:flex;align-items:center;gap:5px}
+.access-bar{background:white;border:1px solid var(--gold-border);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;max-width:300px}
+.access-icon{font-size:28px}
+.access-name{font-family:var(--serif);font-size:15px;font-weight:700;margin-bottom:1px}
+.access-label{font-size:11px;color:var(--gold2);font-weight:500}
+
+/* TOOLBAR */
+.toolbar{padding:0 36px 20px;max-width:1160px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.toolbar-left{display:flex;align-items:center;gap:10px}
+.photo-count{font-size:13px;color:var(--ink3)}
+.photo-count strong{color:var(--ink)}
+.btn-gold{background:var(--gold);color:var(--ink);padding:9px 20px;border-radius:99px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;font-family:var(--sans)}
+.btn-gold:hover{background:var(--gold2);color:white;transform:translateY(-1px)}
+.btn-gold:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;color:var(--ink);padding:8px 18px;border-radius:99px;font-size:13px;font-weight:500;border:1.5px solid var(--border2);cursor:pointer;transition:all .2s;font-family:var(--sans);display:inline-flex;align-items:center;gap:6px}
+.btn-outline:hover{border-color:var(--ink)}
+
+/* GALLERY GRID */
+.gallery-section{padding:0 36px 60px;max-width:1160px;margin:0 auto}
+.gallery-grid{columns:4;column-gap:12px}
+@media(max-width:1000px){.gallery-grid{columns:3}}
+@media(max-width:680px){.gallery-grid{columns:2}}
+@media(max-width:400px){.gallery-grid{columns:1}}
+.photo-item{break-inside:avoid;margin-bottom:12px;position:relative;cursor:pointer;border-radius:10px;overflow:hidden;background:var(--cream2)}
+.photo-item img{width:100%;display:block;transition:transform .4s,opacity .3s;border-radius:10px}
+.photo-item:hover img{transform:scale(1.03)}
+.photo-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(26,23,20,.7) 0%,transparent 50%);opacity:0;transition:opacity .3s;border-radius:10px;display:flex;align-items:flex-end;justify-content:space-between;padding:12px}
+.photo-item:hover .photo-overlay{opacity:1}
+.photo-caption{font-size:12px;color:white;font-weight:400;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-dl-btn{background:var(--gold);color:var(--ink);width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform .2s,background .2s;flex-shrink:0}
+.photo-dl-btn:hover{transform:scale(1.1);background:var(--gold2)}
+.photo-num{position:absolute;top:10px;left:10px;background:rgba(26,23,20,.6);color:white;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:500;backdrop-filter:blur(4px)}
+
+/* LOCKED STATE */
+.locked-section{max-width:520px;margin:0 auto;text-align:center;padding:60px 24px}
+.locked-icon{font-size:64px;margin-bottom:16px;display:block}
+.locked-title{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.locked-sub{font-size:14px;color:var(--ink3);line-height:1.7;margin-bottom:28px}
+.locked-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px;filter:blur(3px);opacity:.4;pointer-events:none}
+.locked-preview-ph{height:100px;background:var(--cream2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.qr-input-wrap{display:flex;gap:8px;max-width:420px;margin:0 auto}
+.qr-field{flex:1;background:white;border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s;color:var(--ink)}
+.qr-field:focus{border-color:var(--gold)}
+.qr-field::placeholder{color:var(--ink3)}
+.qr-err{font-size:12px;color:#c04a3a;margin-top:8px;display:none}
+
+/* LIGHTBOX */
+.lightbox{position:fixed;inset:0;background:rgba(15,12,10,.94);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px;animation:lbIn .2s ease}
+@keyframes lbIn{from{opacity:0}to{opacity:1}}
+.lightbox.open{display:flex}
+.lb-img-wrap{position:relative;max-width:calc(100vw - 100px);max-height:calc(100vh - 140px);display:flex;align-items:center}
+.lb-img{max-width:100%;max-height:calc(100vh - 140px);border-radius:8px;object-fit:contain;box-shadow:var(--shadow-lg)}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(247,243,238,.15);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.15);color:white;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .2s}
+.lb-nav:hover{background:rgba(247,243,238,.25)}
+.lb-prev{left:-54px}
+.lb-next{right:-54px}
+.lb-toolbar{display:flex;align-items:center;gap:10px;margin-top:14px}
+.lb-caption{color:rgba(247,243,238,.7);font-size:13px;flex:1;text-align:center}
+.lb-dl{background:var(--gold);color:var(--ink);padding:8px 18px;border-radius:99px;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:var(--sans);transition:all .2s;display:flex;align-items:center;gap:6px}
+.lb-dl:hover{background:var(--gold2);color:white}
+.lb-close{position:fixed;top:16px;right:20px;background:rgba(247,243,238,.15);color:white;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.lb-close:hover{background:rgba(247,243,238,.25)}
+.lb-counter{position:fixed;top:18px;left:50%;transform:translateX(-50%);color:rgba(247,243,238,.5);font-size:12px;letter-spacing:.04em}
+
+/* PROGRESS MODAL */
+.progress-modal{position:fixed;inset:0;background:rgba(26,23,20,.8);z-index:600;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.progress-modal.open{display:flex}
+.progress-box{background:var(--cream);border-radius:18px;padding:32px 36px;min-width:320px;text-align:center;box-shadow:var(--shadow-lg)}
+.progress-title{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:8px}
+.progress-sub{font-size:13px;color:var(--ink3);margin-bottom:20px}
+.progress-bar-wrap{height:6px;background:var(--cream2);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.progress-bar{height:100%;background:var(--gold);border-radius:3px;transition:width .3s ease}
+.progress-label{font-size:12px;color:var(--ink3)}
+.progress-cancel{margin-top:16px;background:none;border:none;font-size:13px;color:var(--ink3);cursor:pointer;font-family:var(--sans)}
+
+/* TOAST */
+#toast-wrap{position:fixed;bottom:16px;right:16px;z-index:9998;display:flex;flex-direction:column;gap:7px}
+.toast{padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;background:var(--ink);color:var(--cream);display:flex;align-items:center;gap:7px;box-shadow:var(--shadow);animation:tIn .3s ease}
+@keyframes tIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.toast-gold{background:var(--gold);color:var(--ink)}
+.toast-err{background:#c04a3a;color:white}
+
+/* SPINNER */
+.spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+.spinner-sm{width:14px;height:14px;border-width:2px;border-color:rgba(26,23,20,.2);border-top-color:var(--ink)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-center{display:flex;align-items:center;justify-content:center;padding:80px 24px;flex-direction:column;gap:14px;color:var(--ink3);font-size:14px}
+.sk{background:linear-gradient(90deg,var(--cream2) 25%,#ddd5c9 50%,var(--cream2) 75%);background-size:200%;animation:shimmer 1.5s infinite;border-radius:10px}
+@keyframes shimmer{0%{background-position:200%}100%{background-position:-200%}}
+
+@media(max-width:640px){nav{padding:0 16px}.event-hero{padding:32px 16px 24px;grid-template-columns:1fr}.access-bar{display:none}.toolbar{padding:0 16px 16px}.gallery-section{padding:0 16px 40px}.lb-prev{left:-40px}.lb-next{right:-40px}}
+</style>
+</head>
+<body>
+<div id="toast-wrap"></div>
+
+<nav>
+  <div class="nav-brand"><span class="nav-dot"></span>EventOS</div>
+  <button class="nav-back" onclick="window.location='/landing.html'">← Todos los eventos</button>
+</nav>
+
+<div id="page-content">
+  <div class="loading-center"><div class="spinner"></div><span>Cargando galería…</span></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="closeLightbox()">×</button>
+  <span class="lb-counter" id="lb-counter"></span>
+  <div class="lb-img-wrap">
+    <button class="lb-nav lb-prev" onclick="lbNav(-1)">‹</button>
+    <img class="lb-img" id="lb-img" src="" alt="">
+    <button class="lb-nav lb-next" onclick="lbNav(1)">›</button>
+  </div>
+  <div class="lb-toolbar">
+    <span class="lb-caption" id="lb-caption"></span>
+    <button class="lb-dl" onclick="downloadCurrentLB()">⬇ Descargar esta foto</button>
+  </div>
+</div>
+
+<!-- PROGRESS MODAL -->
+<div class="progress-modal" id="progress-modal">
+  <div class="progress-box">
+    <div class="progress-title">Descargando fotos…</div>
+    <div class="progress-sub" id="progress-sub">Preparando descarga</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+    <div class="progress-label" id="progress-label">0 / 0</div>
+    <button class="progress-cancel" onclick="cancelDownload()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const params = new URLSearchParams(location.search);
+const TOKEN = params.get('t') || '';
+const EVENT_ID = params.get('e') || '';
+
+let currentEvent = null;
+let photos = [];
+let lbIndex = 0;
+let cancelDl = false;
+
+// ── TOAST ──────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type==='gold'?'toast-gold':type==='error'?'toast-err':''}`;
+  el.textContent = msg;
+  document.getElementById('toast-wrap').appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+// ── INIT ───────────────────────────────────────────────────────
+async function init() {
+  const content = document.getElementById('page-content');
+
+  // Determine event ID
+  let eid = EVENT_ID;
+
+  // If we have a token but no event ID, get event from token validation
+  if (!eid && TOKEN) {
+    try {
+      const r = await fetch(`${API}/checkin/validate/${TOKEN}`);
+      const data = await r.json();
+      if (data.valid) {
+        // Extract event from QR data — we need to find via gallery lookup
+        // Try all published events to find which one this token belongs to
+        const evR = await fetch(`${API}/public/events`);
+        const evData = await evR.json();
+        // For each event, try the gallery endpoint
+        for (const ev of (evData.events || [])) {
+          const galR = await fetch(`${API}/public/events/${ev.id}/gallery?t=${TOKEN}`);
+          if (galR.ok) {
+            const galData = await galR.json();
+            if (!galData.error) { eid = ev.id; break; }
+          }
+        }
+      }
+    } catch(e) {}
+  }
+
+  if (!eid) {
+    content.innerHTML = renderError('Evento no encontrado', 'No se pudo determinar el evento. Verifica el enlace.');
+    return;
+  }
+
+  // Load event info
+  try {
+    const r = await fetch(`${API}/public/events/${eid}`);
+    if (!r.ok) throw new Error('not found');
+    const data = await r.json();
+    currentEvent = data.event;
+    document.title = `${currentEvent.name} — Galería · EventOS`;
+  } catch(e) {
+    content.innerHTML = renderError('Evento no disponible', 'Este evento no existe o no está disponible.');
+    return;
+  }
+
+  // Load gallery
+  await loadGallery(eid);
+}
+
+async function loadGallery(eid) {
+  const content = document.getElementById('page-content');
+
+  try {
+    const url = TOKEN
+      ? `${API}/public/events/${eid}/gallery?t=${encodeURIComponent(TOKEN)}`
+      : `${API}/public/events/${eid}/gallery`;
+
+    const r = await fetch(url);
+    const data = await r.json();
+
+    if (data.error) {
+      content.innerHTML = renderError('Error', data.error.message);
+      return;
+    }
+
+    photos = data.photos || [];
+    const isLocked = data.preview_only || data.requires_token;
+    const totalCount = data.total_count || 0;
+
+    renderPage(eid, photos, isLocked, totalCount);
+  } catch(e) {
+    content.innerHTML = renderError('Error cargando galería', e.message);
+  }
+}
+
+function renderPage(eid, photoList, isLocked, totalCount) {
+  const ev = currentEvent;
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es', {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const guestName = ''; // Would come from token validation in a real scenario
+
+  let html = `
+  <div class="event-hero">
+    <div>
+      <div class="event-date">${dateStr}</div>
+      <h1 class="event-title">${ev.name}</h1>
+      <div class="event-meta">
+        ${ev.venue_name ? `<span>📍 ${ev.venue_name}${ev.city?`, ${ev.city}`:''}</span>` : ''}
+        ${photoList.length > 0 ? `<span>📸 ${photoList.length} foto${photoList.length!==1?'s':''}</span>` : ''}
+      </div>
+    </div>
+    ${TOKEN ? `<div class="access-bar"><div class="access-icon">✓</div><div><div class="access-name">Acceso verificado</div><div class="access-label">Puedes descargar todas las fotos</div></div></div>` : ''}
+  </div>`;
+
+  if (isLocked) {
+    html += renderLocked(eid, photoList);
+  } else {
+    html += renderToolbar(eid, photoList.length);
+    html += renderGallery(photoList, eid);
+  }
+
+  document.getElementById('page-content').innerHTML = html;
+
+  if (!isLocked && photoList.length > 0) {
+    // Attach enter key to QR field if visible
+    document.getElementById('qr-unlock-field')?.addEventListener('keypress', e => {
+      if (e.key === 'Enter') unlockGallery(eid);
+    });
+  }
+}
+
+function renderLocked(eid, previewPhotos) {
+  const previewHtml = previewPhotos.map(p =>
+    p.thumb_data
+      ? `<img src="${p.thumb_data}" alt="" style="width:100%;height:100px;object-fit:cover;border-radius:8px">`
+      : `<div class="locked-preview-ph">📷</div>`
+  ).join('');
+
+  return `
+  <div class="locked-section">
+    <span class="locked-icon">🔐</span>
+    <div class="locked-title">Galería privada</div>
+    <div class="locked-sub">
+      Esta galería es exclusiva para los invitados del evento.<br>
+      Ingresa tu código QR para acceder a todas las fotos.
+    </div>
+    ${previewPhotos.length > 0 ? `
+    <div class="locked-preview">
+      ${previewPhotos.slice(0,3).map(p => p.thumb_data
+        ? `<img src="${p.thumb_data}" alt="" style="width:100%;height:100px;object-fit:cover;border-radius:8px">`
+        : `<div class="locked-preview-ph">📷</div>`
+      ).join('')}
+    </div>` : ''}
+    <div class="qr-input-wrap">
+      <input type="text" class="qr-field" id="qr-unlock-field" placeholder="Pega tu token QR aquí…" autocomplete="off">
+      <button class="btn-gold" onclick="unlockGallery('${eid}')">Acceder →</button>
+    </div>
+    <div class="qr-err" id="qr-unlock-err">Token no válido. Intenta de nuevo.</div>
+    <p style="font-size:11px;color:var(--ink3);margin-top:12px">¿No tienes QR? Pide el enlace de registro al organizador.</p>
+  </div>`;
+}
+
+function renderToolbar(eid, count) {
+  return `
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <span class="photo-count"><strong>${count}</strong> foto${count!==1?'s':''} · ${TOKEN ? 'Acceso completo ✓' : 'Vista previa'}</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      ${TOKEN ? `<button class="btn-gold" onclick="downloadAll('${eid}')">⬇ Descargar todas</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderGallery(photoList, eid) {
+  if (!photoList.length) {
+    return `<div class="loading-center" style="padding:60px"><span style="font-size:44px;opacity:.4;display:block;margin-bottom:12px">📷</span><span>No hay fotos publicadas aún</span></div>`;
+  }
+  return `
+  <div class="gallery-section">
+    <div class="gallery-grid" id="gallery-grid">
+      ${photoList.map((p, i) => `
+      <div class="photo-item" onclick="openLightbox(${i})" data-id="${p.id}">
+        <span class="photo-num">${i+1}</span>
+        ${p.thumb_data
+          ? `<img src="${p.thumb_data}" alt="${p.caption||''}" loading="lazy">`
+          : `<div style="height:160px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:32px">📷</div>`}
+        <div class="photo-overlay">
+          <span class="photo-caption">${p.caption||''}</span>
+          ${TOKEN ? `<button class="photo-dl-btn" onclick="event.stopPropagation();downloadPhoto('${p.id}','${eid}','${p.filename||'foto.jpg'}')" title="Descargar">⬇</button>` : ''}
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderError(title, msg) {
+  return `<div class="loading-center" style="flex-direction:column;gap:12px">
+    <span style="font-size:44px">⚠</span>
+    <strong style="font-size:16px">${title}</strong>
+    <span style="color:var(--ink3);font-size:14px">${msg}</span>
+    <a href="/landing.html" style="color:var(--gold);font-size:13px;margin-top:8px">← Volver a todos los eventos</a>
+  </div>`;
+}
+
+// ── UNLOCK ─────────────────────────────────────────────────────
+async function unlockGallery(eid) {
+  const field = document.getElementById('qr-unlock-field');
+  const errEl = document.getElementById('qr-unlock-err');
+  const token = field?.value?.trim();
+  if (!token) { errEl.style.display='block'; return; }
+
+  const btn = field.nextElementSibling;
+  btn.disabled = true; btn.textContent = '…';
+
+  try {
+    const r = await fetch(`${API}/checkin/validate/${token}`);
+    const data = await r.json();
+    if (!r.ok || !data.valid) throw new Error('invalid');
+
+    // Redirect with token
+    window.location.href = `/galeria.html?e=${eid}&t=${encodeURIComponent(token)}`;
+  } catch(e) {
+    if (errEl) errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Acceder →';
+  }
+}
+
+// ── LIGHTBOX ───────────────────────────────────────────────────
+function openLightbox(index) {
+  lbIndex = index;
+  updateLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function updateLightbox() {
+  const p = photos[lbIndex];
+  if (!p) return;
+  const img = document.getElementById('lb-img');
+  img.src = p.thumb_data || '';
+  img.alt = p.caption || '';
+  document.getElementById('lb-caption').textContent = p.caption || `Foto ${lbIndex+1}`;
+  document.getElementById('lb-counter').textContent = `${lbIndex+1} / ${photos.length}`;
+}
+
+function lbNav(dir) {
+  lbIndex = (lbIndex + dir + photos.length) % photos.length;
+  updateLightbox();
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key === 'ArrowLeft') lbNav(-1);
+  if (e.key === 'ArrowRight') lbNav(1);
+  if (e.key === 'Escape') closeLightbox();
+});
+
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target === document.getElementById('lightbox')) closeLightbox();
+});
+
+async function downloadCurrentLB() {
+  const p = photos[lbIndex];
+  if (!p || !TOKEN) { toast('Necesitas tu código QR para descargar', 'error'); return; }
+  await downloadPhoto(p.id, currentEvent.id, p.filename || `foto_${lbIndex+1}.jpg`);
+}
+
+// ── DOWNLOAD ───────────────────────────────────────────────────
+async function downloadPhoto(photoId, eid, filename) {
+  if (!TOKEN) { toast('Necesitas tu código QR para descargar', 'error'); return; }
+  try {
+    toast('Descargando…', '');
+    const r = await fetch(`${API}/public/events/${eid}/photos/${photoId}/download?t=${encodeURIComponent(TOKEN)}`);
+    if (!r.ok) { const d = await r.json(); throw new Error(d.error?.message || 'Error'); }
+    const data = await r.json();
+    triggerDownload(data.image_data, filename);
+    toast('✓ Foto descargada', 'gold');
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function downloadAll(eid) {
+  if (!TOKEN) { toast('Necesitas tu código QR para descargar', 'error'); return; }
+  if (!photos.length) { toast('No hay fotos para descargar', ''); return; }
+
+  cancelDl = false;
+  const modal = document.getElementById('progress-modal');
+  const bar = document.getElementById('progress-bar');
+  const label = document.getElementById('progress-label');
+  const sub = document.getElementById('progress-sub');
+
+  modal.classList.add('open');
+  sub.textContent = `Descargando ${photos.length} foto${photos.length!==1?'s':''}…`;
+
+  for (let i = 0; i < photos.length; i++) {
+    if (cancelDl) break;
+    const p = photos[i];
+    const pct = Math.round((i / photos.length) * 100);
+    bar.style.width = pct + '%';
+    label.textContent = `${i} / ${photos.length}`;
+    sub.textContent = `Descargando ${i+1} de ${photos.length}…`;
+
+    try {
+      const r = await fetch(`${API}/public/events/${eid}/photos/${p.id}/download?t=${encodeURIComponent(TOKEN)}`);
+      if (r.ok) {
+        const data = await r.json();
+        triggerDownload(data.image_data, p.filename || `foto_${i+1}.jpg`);
+        await new Promise(res => setTimeout(res, 300)); // small delay between downloads
+      }
+    } catch(e) {
+      console.warn('Error downloading photo', p.id, e);
+    }
+  }
+
+  bar.style.width = '100%';
+  label.textContent = cancelDl ? 'Cancelado' : `${photos.length} fotos descargadas`;
+  setTimeout(() => {
+    modal.classList.remove('open');
+    if (!cancelDl) toast(`✓ ${photos.length} fotos descargadas`, 'gold');
+  }, 800);
+}
+
+function cancelDownload() {
+  cancelDl = true;
+  document.getElementById('progress-modal').classList.remove('open');
+}
+
+function triggerDownload(dataUrl, filename) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// ── START ──────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

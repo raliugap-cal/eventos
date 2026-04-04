@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventOS — Evento</title>
+<meta name="description" content="Detalles del evento, streaming en vivo y galería de fotos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:#f7f3ee; --cream2:#ede8e0; --cream3:#e0d8cc;
+  --ink:#1a1714; --ink2:#3d3830; --ink3:#6b6358;
+  --gold:#c9a84c; --gold2:#a8873a; --gold-dim:rgba(201,168,76,.12); --gold-border:rgba(201,168,76,.3);
+  --red:#c04a3a; --green:#2e7d52; --green-dim:rgba(46,125,82,.12);
+  --border:rgba(26,23,20,.1); --border2:rgba(26,23,20,.18);
+  --serif:'Playfair Display',Georgia,serif; --sans:'DM Sans',system-ui,sans-serif;
+  --shadow:0 4px 24px rgba(26,23,20,.1); --shadow-lg:0 16px 56px rgba(26,23,20,.16);
+  --accent: var(--gold);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 36px}
+.nav-brand{font-family:var(--serif);font-size:20px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:9px;text-decoration:none}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
+.nav-right{display:flex;gap:16px;align-items:center}
+.nav-link{font-size:13px;color:var(--ink3);cursor:pointer;transition:color .2s;background:none;border:none;font-family:var(--sans);padding:0}
+.nav-link:hover{color:var(--ink)}
+.live-pill{display:flex;align-items:center;gap:6px;background:var(--red);color:white;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:transform .2s}
+.live-pill:hover{transform:translateY(-1px)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 0 8px rgba(255,255,255,.8);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+/* ── HERO ── */
+.hero{position:relative;min-height:500px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);z-index:0}
+.hero-bg-img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.35}
+.hero-gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(26,23,20,1) 0%,rgba(26,23,20,.7) 40%,rgba(26,23,20,.2) 100%);z-index:1}
+.hero-content{position:relative;z-index:2;padding:48px 36px 40px;max-width:1100px;margin:0 auto;width:100%}
+.hero-eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:12px}
+.hero-title{font-family:var(--serif);font-size:clamp(36px,6vw,72px);font-weight:900;line-height:1.04;letter-spacing:-.03em;color:white;margin-bottom:14px}
+.hero-title em{color:var(--gold);font-style:italic}
+.hero-meta{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:rgba(247,243,238,.75);margin-bottom:24px}
+.hero-meta span{display:flex;align-items:center;gap:6px}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap}
+.hero-tag{padding:5px 14px;border-radius:99px;font-size:12px;font-weight:500;border:1px solid}
+.tag-live{background:var(--red);color:white;border-color:var(--red);display:flex;align-items:center;gap:6px}
+.tag-pub{background:rgba(201,168,76,.2);color:var(--gold);border-color:var(--gold-border)}
+.tag-end{background:rgba(107,99,88,.3);color:rgba(247,243,238,.6);border-color:rgba(107,99,88,.4)}
+
+/* ── TABS ── */
+.tabs-bar{background:white;border-bottom:1px solid var(--border);position:sticky;top:60px;z-index:100}
+.tabs-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.tabs-inner::-webkit-scrollbar{display:none}
+.tab-btn{padding:14px 22px;font-size:14px;font-weight:500;color:var(--ink3);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-space:nowrap;font-family:var(--sans);display:flex;align-items:center;gap:7px}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--ink);border-bottom-color:var(--gold);font-weight:600}
+.tab-badge{background:var(--gold-dim);border:1px solid var(--gold-border);color:var(--gold2);padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700}
+
+/* ── MAIN LAYOUT ── */
+.main{max-width:1100px;margin:0 auto;padding:36px;display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:1fr;padding:20px}}
+
+/* ── SECTIONS ── */
+.section{display:none}
+.section.active{display:block}
+.section-title{font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.section-sub{font-size:14px;color:var(--ink3);line-height:1.6;margin-bottom:24px}
+
+/* ── SIDEBAR ── */
+.sidebar{display:flex;flex-direction:column;gap:16px}
+.sidebar-card{background:white;border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.sidebar-card-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin-bottom:14px}
+.info-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.info-row:last-child{border-bottom:none}
+.info-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center;padding-top:1px}
+.info-body{flex:1}
+.info-label{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
+.info-value{font-size:14px;font-weight:500}
+.info-sub{font-size:12px;color:var(--ink3);margin-top:1px}
+.register-btn{width:100%;background:var(--ink);color:var(--cream);padding:13px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:var(--sans);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px}
+.register-btn:hover{background:var(--ink2);transform:translateY(-1px)}
+
+/* ── STREAM SECTION ── */
+.stream-container{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;position:relative;margin-bottom:20px}
+.stream-iframe{width:100%;height:100%;border:none;display:block}
+.stream-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#1a1714 0%,#2d2820 100%)}
+.stream-placeholder-icon{font-size:52px;opacity:.5}
+.stream-placeholder-text{color:rgba(247,243,238,.5);font-size:15px;text-align:center;line-height:1.6}
+.stream-info{background:white;border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px}
+.stream-info-icon{font-size:28px;flex-shrink:0}
+.stream-info-title{font-weight:600;font-size:14px;margin-bottom:3px}
+.stream-info-sub{font-size:13px;color:var(--ink3)}
+.stream-schedule{margin-top:20px}
+.schedule-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.schedule-item:last-child{border-bottom:none}
+.schedule-time{font-size:12px;color:var(--gold);font-weight:700;min-width:56px;padding-top:2px}
+.schedule-body h4{font-size:14px;font-weight:600;margin-bottom:2px}
+.schedule-body p{font-size:12px;color:var(--ink3)}
+.sched-icon{font-size:16px;width:24px;text-align:center;flex-shrink:0;padding-top:1px}
+
+/* ── GALLERY SECTION ── */
+.gallery-unlock{background:white;border:1px solid var(--border);border-radius:14px;padding:32px;text-align:center;margin-bottom:20px}
+.gallery-lock-icon{font-size:48px;margin-bottom:12px;display:block;opacity:.5}
+.gallery-unlock h3{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:8px}
+.gallery-unlock p{font-size:14px;color:var(--ink3);margin-bottom:20px;line-height:1.6}
+.qr-input-row{display:flex;gap:8px;max-width:440px;margin:0 auto}
+.qr-field{flex:1;background:var(--cream);border:1.5px solid var(--border2);border-radius:9px;padding:11px 14px;font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s;color:var(--ink)}
+.qr-field:focus{border-color:var(--gold)}
+.qr-field::placeholder{color:var(--ink3)}
+.btn-gold{background:var(--gold);color:var(--ink);padding:11px 22px;border-radius:9px;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:var(--sans);transition:all .2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn-gold:hover{background:var(--gold2);color:white;transform:translateY(-1px)}
+.btn-gold:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.qr-err{font-size:12px;color:var(--red);margin-top:8px;display:none;text-align:center}
+.gallery-grid{columns:3;column-gap:10px}
+@media(max-width:700px){.gallery-grid{columns:2}}
+.gallery-item{break-inside:avoid;margin-bottom:10px;border-radius:9px;overflow:hidden;cursor:pointer;position:relative;background:var(--cream2)}
+.gallery-item img{width:100%;display:block;transition:transform .4s}
+.gallery-item:hover img{transform:scale(1.04)}
+.gallery-item-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(26,23,20,.7) 0%,transparent 50%);opacity:0;transition:opacity .2s;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px;border-radius:9px}
+.gallery-item:hover .gallery-item-overlay{opacity:1}
+.dl-btn{width:30px;height:30px;background:var(--gold);border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:transform .15s}
+.dl-btn:hover{transform:scale(1.1)}
+.gallery-actions{display:flex;gap:8px;justify-content:flex-end;margin-bottom:16px}
+.gallery-locked-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;pointer-events:none}
+.gallery-preview-ph{height:90px;background:var(--cream2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;filter:blur(2px);opacity:.5}
+.gallery-count-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:var(--gold-dim);border:1px solid var(--gold-border);border-radius:99px;font-size:12px;font-weight:600;color:var(--gold2);margin-bottom:16px}
+
+/* ── ABOUT SECTION ── */
+.about-content{font-size:15px;line-height:1.8;color:var(--ink2)}
+.about-content p{margin-bottom:14px}
+.about-desc{background:white;border-radius:12px;padding:20px;border:1px solid var(--border);margin-bottom:16px;font-size:15px;line-height:1.8;color:var(--ink2)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.detail-item{background:white;border:1px solid var(--border);border-radius:10px;padding:16px}
+.detail-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+.detail-value{font-size:15px;font-weight:600}
+.detail-sub{font-size:12px;color:var(--ink3);margin-top:2px}
+
+/* ── LIGHTBOX ── */
+.lb{position:fixed;inset:0;background:rgba(15,12,10,.94);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px}
+.lb.open{display:flex}
+.lb-wrap{position:relative;max-width:calc(100vw - 100px);max-height:calc(100vh - 120px)}
+.lb-img{max-width:100%;max-height:calc(100vh - 120px);border-radius:8px;object-fit:contain}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(247,243,238,.15);color:white;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.15);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.lb-nav:hover{background:rgba(247,243,238,.25)}
+.lb-prev{left:-54px} .lb-next{right:-54px}
+.lb-close{position:fixed;top:14px;right:18px;background:rgba(247,243,238,.15);color:white;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.15);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.lb-bottom{display:flex;align-items:center;gap:10px;margin-top:12px}
+.lb-caption{color:rgba(247,243,238,.65);font-size:12px;flex:1;text-align:center}
+.lb-dl{background:var(--gold);color:var(--ink);padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:var(--sans)}
+.lb-counter{position:fixed;top:16px;left:50%;transform:translateX(-50%);color:rgba(247,243,238,.4);font-size:11px}
+
+/* ── TOAST ── */
+#toasts{position:fixed;bottom:16px;right:16px;z-index:9998;display:flex;flex-direction:column;gap:6px}
+.toast{padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;background:var(--ink);color:var(--cream);display:flex;align-items:center;gap:7px;box-shadow:var(--shadow);animation:tIn .25s ease}
+@keyframes tIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.toast-gold{background:var(--gold);color:var(--ink)}
+.toast-err{background:var(--red);color:white}
+
+/* ── MISC ── */
+.spinner{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-block{display:flex;align-items:center;justify-content:center;padding:60px;flex-direction:column;gap:12px;color:var(--ink3)}
+.sk{background:linear-gradient(90deg,var(--cream2) 25%,var(--cream3) 50%,var(--cream2) 75%);background-size:200%;animation:shim 1.5s infinite;border-radius:8px}
+@keyframes shim{0%{background-position:200%}100%{background-position:-200%}}
+@media(max-width:640px){nav{padding:0 16px}.hero-content{padding:32px 16px 28px}.tabs-inner{padding:0 16px}.main{padding:16px}.detail-grid{grid-template-columns:1fr}.lb-prev{left:-38px}.lb-next{right:-38px}}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+
+<!-- LIGHTBOX -->
+<div class="lb" id="lb">
+  <button class="lb-close" onclick="closeLB()">×</button>
+  <span class="lb-counter" id="lb-counter"></span>
+  <div class="lb-wrap">
+    <button class="lb-nav lb-prev" onclick="lbNav(-1)">‹</button>
+    <img class="lb-img" id="lb-img" src="" alt="">
+    <button class="lb-nav lb-next" onclick="lbNav(1)">›</button>
+  </div>
+  <div class="lb-bottom">
+    <span class="lb-caption" id="lb-cap"></span>
+    <button class="lb-dl" onclick="dlCurrentLB()">⬇ Descargar</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="/landing.html"><span class="nav-dot"></span>EventOS</a>
+  <div class="nav-right" id="nav-right">
+    <span class="nav-link" onclick="scrollToSection('stream')">📡 En vivo</span>
+    <span class="nav-link" onclick="scrollToSection('photos')">📸 Fotos</span>
+    <span class="nav-link" onclick="scrollToSection('about')">ℹ Info</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="event-hero">
+  <div class="hero-bg"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow" id="hero-eyebrow">Cargando evento…</div>
+    <h1 class="hero-title" id="hero-title"><span class="sk" style="display:inline-block;width:400px;height:60px;border-radius:6px"></span></h1>
+    <div class="hero-meta" id="hero-meta"></div>
+    <div class="hero-tags" id="hero-tags"></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <div class="tabs-inner">
+    <button class="tab-btn active" data-tab="about" onclick="switchTab('about')">ℹ Información</button>
+    <button class="tab-btn" data-tab="stream" onclick="switchTab('stream')">📡 Streaming en vivo</button>
+    <button class="tab-btn" data-tab="photos" onclick="switchTab('photos')">📸 Fotos <span class="tab-badge" id="photos-count" style="display:none">0</span></button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="main">
+  <div>
+
+    <!-- ABOUT -->
+    <section class="section active" id="tab-about">
+      <div id="about-content">
+        <div class="sk" style="height:180px;border-radius:12px;margin-bottom:16px"></div>
+        <div class="sk" style="height:80px;border-radius:10px"></div>
+      </div>
+    </section>
+
+    <!-- STREAM -->
+    <section class="section" id="tab-stream">
+      <div id="stream-content">
+        <div class="sk" style="aspect-ratio:16/9;border-radius:12px;margin-bottom:16px"></div>
+      </div>
+    </section>
+
+    <!-- PHOTOS -->
+    <section class="section" id="tab-photos">
+      <div id="photos-content">
+        <div class="sk" style="height:300px;border-radius:12px"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar-content">
+    <div class="sk" style="height:200px;border-radius:14px"></div>
+    <div class="sk" style="height:120px;border-radius:14px"></div>
+  </aside>
+</div>
+
+<script>
+const API = '/api';
+const params = new URLSearchParams(location.search);
+const EVENT_ID = params.get('e') || '';
+let QR_TOKEN = params.get('t') || localStorage.getItem('ev_qr_token') || '';
+
+let eventData = null;
+let streamData = null;
+let scheduleData = [];
+let photosData = [];
+let photosUnlocked = false;
+let lbIdx = 0;
+
+// ── TOAST ──────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type==='gold'?'toast-gold':type==='error'?'toast-err':''}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
+  // Lazy load
+  if (tab === 'stream' && eventData) renderStream();
+  if (tab === 'photos' && eventData) renderPhotos();
+}
+
+function scrollToSection(tab) {
+  switchTab(tab);
+  document.querySelector('.tabs-bar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── INIT ───────────────────────────────────────────────────────
+async function init() {
+  if (!EVENT_ID) {
+    document.getElementById('event-hero').innerHTML = `<div class="hero-bg"></div><div class="hero-gradient"></div><div class="hero-content"><div class="hero-title" style="color:white">Evento no especificado</div><div class="hero-meta" style="color:rgba(247,243,238,.6)">Verifica el enlace que recibiste</div></div>`;
+    return;
+  }
+
+  try {
+    // Load event
+    const r = await fetch(`${API}/public/events/${EVENT_ID}`);
+    if (!r.ok) throw new Error('Evento no encontrado');
+    const data = await r.json();
+    eventData = data.event;
+
+    // Load schedule and streaming in parallel
+    const [schedR, streamR] = await Promise.all([
+      fetch(`${API}/events/public/${EVENT_ID}/schedule`).catch(() => null),
+      fetch(`${API}/events/public/${EVENT_ID}/streaming`).catch(() => null),
+    ]);
+    if (schedR?.ok) { const d = await schedR.json(); scheduleData = d.schedule || []; }
+    if (streamR?.ok) { const d = await streamR.json(); streamData = d.streaming || null; }
+
+    renderHero();
+    renderAbout();
+    renderSidebar();
+    await loadPhotosCount();
+
+    // If token in URL, pre-unlock photos
+    if (QR_TOKEN) {
+      localStorage.setItem('ev_qr_token', QR_TOKEN);
+      await tryUnlockPhotos(QR_TOKEN, false);
+    }
+  } catch(e) {
+    document.getElementById('hero-title').innerHTML = `<span style="color:white">Error: ${e.message}</span>`;
+  }
+}
+
+// ── HERO ───────────────────────────────────────────────────────
+function renderHero() {
+  const ev = eventData;
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+
+  document.getElementById('hero-eyebrow').textContent = ev.gallery_title || ev.name;
+  document.getElementById('hero-title').textContent = ev.name;
+
+  const meta = [];
+  if (dateStr) meta.push(`📅 ${dateStr}${timeStr ? ` · ${timeStr}` : ''}`);
+  if (ev.venue_name) meta.push(`📍 ${ev.venue_name}${ev.city ? `, ${ev.city}` : ''}`);
+  document.getElementById('hero-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+
+  const statusMap = { live: ['tag-live','● EN VIVO'], published: ['tag-pub','Próximo'], ended: ['tag-end','Finalizado'] };
+  const [sc, sl] = statusMap[ev.status] || ['tag-pub', ev.status];
+  const liveDot = ev.status === 'live' ? `<span class="live-dot"></span>` : '';
+  document.getElementById('hero-tags').innerHTML = `<span class="hero-tag ${sc}">${liveDot}${sl}</span>`;
+
+  // Update nav live pill
+  if (ev.status === 'live' && streamData?.is_live) {
+    document.getElementById('nav-right').innerHTML = `
+      <span class="nav-link" onclick="scrollToSection('about')">ℹ Info</span>
+      <span class="nav-link" onclick="scrollToSection('photos')">📸 Fotos</span>
+      <span class="live-pill" onclick="scrollToSection('stream')">${liveDot} VER EN VIVO</span>`;
+  }
+
+  document.title = `${ev.name} — EventOS`;
+
+  // Update hero bg
+  const heroEl = document.getElementById('event-hero');
+  heroEl.style.minHeight = '520px';
+}
+
+// ── ABOUT ──────────────────────────────────────────────────────
+function renderAbout() {
+  const ev = eventData;
+  const dateStart = ev.starts_at ? new Date(ev.starts_at) : null;
+  const dateEnd = ev.ends_at ? new Date(ev.ends_at) : null;
+
+  const fmtDate = d => d ? d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const fmtTime = d => d ? d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+
+  let schedHtml = '';
+  if (scheduleData.length > 0) {
+    const icons = {act:'🎭',ceremony:'💍',speech:'🎤',meal:'🍽',raffle:'🎲',break:'☕',custom:'📌'};
+    schedHtml = `
+    <div style="margin-top:24px">
+      <div class="section-title" style="font-size:18px;margin-bottom:14px">📅 Programa del evento</div>
+      <div style="background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden">
+        ${scheduleData.filter(s=>s.is_public).map(s=>`
+        <div class="schedule-item" style="padding:12px 18px">
+          <div class="sched-icon">${icons[s.type]||'•'}</div>
+          <div class="schedule-time">${fmtTime(new Date(s.starts_at))}</div>
+          <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('about-content').innerHTML = `
+  ${ev.description||ev.gallery_desc ? `
+  <div class="about-desc">${ev.description || ev.gallery_desc}</div>` : ''}
+
+  <div class="detail-grid">
+    ${dateStart ? `<div class="detail-item"><div class="detail-label">Fecha</div><div class="detail-value">${fmtDate(dateStart)}</div><div class="detail-sub">${fmtTime(dateStart)}${dateEnd?` — ${fmtTime(dateEnd)}`:''}</div></div>` : ''}
+    ${ev.venue_name ? `<div class="detail-item"><div class="detail-label">Lugar</div><div class="detail-value">${ev.venue_name}</div><div class="detail-sub">${ev.city||''}</div></div>` : ''}
+    ${ev.venue_address ? `<div class="detail-item" style="grid-column:span 2"><div class="detail-label">Dirección</div><div class="detail-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div>` : ''}
+  </div>
+
+  ${schedHtml}
+
+  <div style="margin-top:24px;padding:18px;background:var(--gold-dim);border:1px solid var(--gold-border);border-radius:12px;display:flex;align-items:flex-start;gap:12px">
+    <span style="font-size:24px">📸</span>
+    <div>
+      <div style="font-weight:600;margin-bottom:3px">Galería de fotos</div>
+      <div style="font-size:13px;color:var(--ink3)">Descarga las fotos del evento usando tu código QR de invitado. <span style="color:var(--gold2);cursor:pointer;font-weight:600" onclick="switchTab('photos')">Ver galería →</span></div>
+    </div>
+  </div>`;
+}
+
+// ── STREAMING ─────────────────────────────────────────────────
+function renderStream() {
+  const el = document.getElementById('stream-content');
+  const ev = eventData;
+  const s = streamData;
+
+  let embedUrl = '';
+  if (s?.embed_url) {
+    embedUrl = s.embed_url;
+  } else if (s?.stream_id && s?.provider === 'youtube') {
+    embedUrl = `https://www.youtube.com/embed/${s.stream_id}?autoplay=1&rel=0`;
+  } else if (s?.stream_id && s?.provider === 'vimeo') {
+    embedUrl = `https://player.vimeo.com/video/${s.stream_id}?autoplay=1`;
+  }
+
+  const isLive = ev?.status === 'live' && s?.is_live;
+  const hasRecording = s?.recording_url;
+
+  if (!s || (!embedUrl && !hasRecording)) {
+    el.innerHTML = `
+    <div class="stream-container">
+      <div class="stream-placeholder">
+        <span class="stream-placeholder-icon">📡</span>
+        <span class="stream-placeholder-text">El streaming no está disponible aún.<br>Vuelve cuando el evento esté en vivo.</span>
+      </div>
+    </div>
+    <div class="stream-info">
+      <span class="stream-info-icon">📅</span>
+      <div>
+        <div class="stream-info-title">Streaming próximamente</div>
+        <div class="stream-info-sub">El organizador activará el streaming cuando inicie el evento. Recarga esta página.</div>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const finalUrl = isLive ? embedUrl : (hasRecording ? hasRecording : embedUrl);
+  const label = isLive ? '🔴 EN VIVO AHORA' : (hasRecording ? '▶ Grabación disponible' : '📺 Streaming');
+
+  el.innerHTML = `
+  <div class="stream-container">
+    ${finalUrl ? `<iframe class="stream-iframe" src="${finalUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
+    : `<div class="stream-placeholder"><span class="stream-placeholder-icon">📡</span><span class="stream-placeholder-text">Streaming no disponible</span></div>`}
+  </div>
+  <div class="stream-info">
+    <span class="stream-info-icon">${isLive?'🔴':hasRecording?'▶':'📺'}</span>
+    <div>
+      <div class="stream-info-title">${label}</div>
+      <div class="stream-info-sub">${isLive?'Estás viendo el evento en tiempo real. Comparte este enlace con quien quieras.':(hasRecording?'Este evento ya concluyó. Disfruta la grabación completa.':'El streaming estará disponible cuando el evento inicie.')}</div>
+    </div>
+  </div>
+  ${scheduleData.length > 0 ? renderStreamSchedule() : ''}`;
+}
+
+function renderStreamSchedule() {
+  const icons = {act:'🎭',ceremony:'💍',speech:'🎤',meal:'🍽',raffle:'🎲',break:'☕',custom:'📌'};
+  return `
+  <div class="stream-schedule">
+    <div style="font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:14px">Programa</div>
+    ${scheduleData.filter(s=>s.is_public).map(s=>`
+    <div class="schedule-item">
+      <div class="sched-icon">${icons[s.type]||'•'}</div>
+      <div class="schedule-time">${new Date(s.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ── PHOTOS ────────────────────────────────────────────────────
+async function loadPhotosCount() {
+  try {
+    const r = await fetch(`${API}/public/events/${EVENT_ID}/gallery`);
+    const d = await r.json();
+    const count = d.total_count || 0;
+    if (count > 0) {
+      const badge = document.getElementById('photos-count');
+      badge.textContent = count;
+      badge.style.display = 'inline-flex';
+    }
+  } catch(e) {}
+}
+
+async function renderPhotos() {
+  const el = document.getElementById('photos-content');
+  el.innerHTML = `<div class="loading-block"><div class="spinner"></div><span>Cargando galería…</span></div>`;
+
+  try {
+    const url = QR_TOKEN
+      ? `${API}/public/events/${EVENT_ID}/gallery?t=${encodeURIComponent(QR_TOKEN)}`
+      : `${API}/public/events/${EVENT_ID}/gallery`;
+    const r = await fetch(url);
+    const data = await r.json();
+
+    photosData = data.photos || [];
+    photosUnlocked = !data.preview_only;
+
+    if (data.requires_token || data.preview_only) {
+      renderLockedGallery(photosData, data.total_count);
+    } else {
+      renderUnlockedGallery(photosData);
+    }
+
+    // Update badge
+    const badge = document.getElementById('photos-count');
+    if (data.total_count > 0) { badge.textContent = data.total_count; badge.style.display = 'inline-flex'; }
+  } catch(e) {
+    el.innerHTML = `<div class="loading-block"><span>Error cargando galería: ${e.message}</span></div>`;
+  }
+}
+
+function renderLockedGallery(previewPhotos, totalCount) {
+  const el = document.getElementById('photos-content');
+  const previewHtml = previewPhotos.slice(0,3).map(p =>
+    p.thumb_data
+      ? `<img src="${p.thumb_data}" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:8px;filter:blur(4px);opacity:.5">`
+      : `<div class="gallery-preview-ph">📷</div>`
+  ).join('') + (previewPhotos.length < 3 ? `<div class="gallery-preview-ph">📷</div>`.repeat(3 - previewPhotos.length) : '');
+
+  el.innerHTML = `
+  <div class="gallery-unlock">
+    <span class="gallery-lock-icon">🔐</span>
+    ${totalCount > 0 ? `<div class="gallery-count-badge">📸 ${totalCount} foto${totalCount!==1?'s':''} disponibles</div>` : ''}
+    <h3>Galería exclusiva para invitados</h3>
+    <p>Ingresa el código QR que recibiste al registrarte para ver y descargar todas las fotos del evento.</p>
+    ${previewPhotos.length > 0 ? `<div class="gallery-locked-preview" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px">${previewHtml}</div>` : ''}
+    <div class="qr-input-row">
+      <input type="text" class="qr-field" id="qr-field" placeholder="Pega tu token QR aquí…" autocomplete="off" spellcheck="false">
+      <button class="btn-gold" id="qr-unlock-btn" onclick="unlockFromField()">Acceder →</button>
+    </div>
+    <div class="qr-err" id="qr-err">Token inválido. Verifica que lo hayas copiado correctamente.</div>
+    <p style="font-size:11px;color:var(--ink3);margin-top:12px">¿Dónde está mi token? Revisa el enlace <strong>/acceso.html</strong> que recibiste al registrarte.</p>
+  </div>`;
+
+  document.getElementById('qr-field')?.addEventListener('keypress', e => { if (e.key === 'Enter') unlockFromField(); });
+}
+
+async function unlockFromField() {
+  const field = document.getElementById('qr-field');
+  const errEl = document.getElementById('qr-err');
+  const btn = document.getElementById('qr-unlock-btn');
+  const token = field?.value?.trim();
+  if (!token) { errEl.style.display = 'block'; return; }
+
+  btn.disabled = true; btn.innerHTML = '<span class="spinner" style="border-top-color:var(--ink)"></span>';
+  await tryUnlockPhotos(token, true);
+  btn.disabled = false; btn.innerHTML = 'Acceder →';
+}
+
+async function tryUnlockPhotos(token, showError = true) {
+  try {
+    const r = await fetch(`${API}/checkin/validate/${token}`);
+    const data = await r.json();
+    if (!r.ok || !data.valid) throw new Error('invalid');
+
+    QR_TOKEN = token;
+    localStorage.setItem('ev_qr_token', token);
+    photosUnlocked = true;
+    toast('✓ Acceso desbloqueado', 'gold');
+    await renderPhotos();
+  } catch(e) {
+    if (showError) {
+      const errEl = document.getElementById('qr-err');
+      if (errEl) errEl.style.display = 'block';
+    }
+    QR_TOKEN = '';
+    localStorage.removeItem('ev_qr_token');
+  }
+}
+
+function renderUnlockedGallery(photos) {
+  const el = document.getElementById('photos-content');
+  if (!photos.length) {
+    el.innerHTML = `<div class="loading-block"><span style="font-size:44px;opacity:.4">📷</span><span>No hay fotos publicadas aún</span></div>`;
+    return;
+  }
+  el.innerHTML = `
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <div style="font-size:13px;color:var(--ink3)"><strong style="color:var(--ink)">${photos.length} fotos</strong> · Acceso completo ✓</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-gold" onclick="downloadAll()">⬇ Descargar todas</button>
+    </div>
+  </div>
+  <div class="gallery-grid" id="gallery-grid">
+    ${photos.map((p,i) => `
+    <div class="gallery-item" onclick="openLB(${i})">
+      ${p.thumb_data ? `<img src="${p.thumb_data}" alt="${p.caption||''}" loading="lazy">` : `<div style="height:120px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>`}
+      <div class="gallery-item-overlay">
+        <button class="dl-btn" onclick="event.stopPropagation();dlPhoto('${p.id}','${p.filename||'foto.jpg'}')" title="Descargar">⬇</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ── SIDEBAR ───────────────────────────────────────────────────
+function renderSidebar() {
+  const ev = eventData;
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+  const isLive = ev.status === 'live';
+  const isUpcoming = ev.status === 'published';
+
+  document.getElementById('sidebar-content').innerHTML = `
+  ${isLive ? `
+  <div class="sidebar-card" style="background:var(--red);color:white;border-color:var(--red)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span class="live-dot" style="background:white"></span>
+      <span style="font-size:13px;font-weight:700;letter-spacing:.06em">EVENTO EN VIVO</span>
+    </div>
+    <div style="font-size:12px;opacity:.85;margin-bottom:14px">El evento está ocurriendo ahora mismo</div>
+    <button class="register-btn" style="background:white;color:var(--red)" onclick="switchTab('stream')">📡 Ver transmisión en vivo</button>
+  </div>` : ''}
+
+  <div class="sidebar-card">
+    <div class="sidebar-card-title">Detalles del evento</div>
+    ${dateStr ? `<div class="info-row"><div class="info-icon">📅</div><div class="info-body"><div class="info-label">Fecha y hora</div><div class="info-value">${dateStr}</div><div class="info-sub">${timeStr}</div></div></div>` : ''}
+    ${ev.venue_name ? `<div class="info-row"><div class="info-icon">📍</div><div class="info-body"><div class="info-label">Lugar</div><div class="info-value">${ev.venue_name}</div><div class="info-sub">${ev.city||''}</div></div></div>` : ''}
+    ${ev.venue_address ? `<div class="info-row"><div class="info-icon">🗺</div><div class="info-body"><div class="info-label">Dirección</div><div class="info-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div></div>` : ''}
+    ${ev.photo_count > 0 ? `<div class="info-row"><div class="info-icon">📸</div><div class="info-body"><div class="info-label">Galería de fotos</div><div class="info-value">${ev.photo_count} fotos</div><div class="info-sub">Acceso con QR de invitado</div></div></div>` : ''}
+  </div>
+
+  ${isUpcoming ? `
+  <div class="sidebar-card">
+    <div class="sidebar-card-title">¿Vas a asistir?</div>
+    <div style="font-size:13px;color:var(--ink3);margin-bottom:14px;line-height:1.6">Regístrate para recibir tu código QR de acceso y poder descargar las fotos del evento.</div>
+    <a href="/registro.html?e=${ev.id}" class="register-btn" style="display:flex;text-align:center">🎟 Registrarme</a>
+  </div>` : ''}
+
+  <div class="sidebar-card">
+    <div class="sidebar-card-title">Compartir evento</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button onclick="copyLink()" style="width:100%;background:var(--cream2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;cursor:pointer;font-family:var(--sans);transition:background .15s" onmouseover="this.style.background=var('--cream3')" onmouseout="this.style.background='var(--cream2)'">🔗 Copiar enlace</button>
+      <button onclick="shareEvent()" style="width:100%;background:var(--cream2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;cursor:pointer;font-family:var(--sans)">📤 Compartir</button>
+    </div>
+  </div>`;
+}
+
+// ── DOWNLOAD ─────────────────────────────────────────────────
+async function dlPhoto(photoId, filename) {
+  if (!QR_TOKEN) { toast('Necesitas tu QR para descargar', 'error'); return; }
+  try {
+    const r = await fetch(`${API}/public/events/${EVENT_ID}/photos/${photoId}/download?t=${encodeURIComponent(QR_TOKEN)}`);
+    if (!r.ok) throw new Error('Error');
+    const data = await r.json();
+    const a = document.createElement('a'); a.href = data.image_data; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('✓ Foto descargada', 'gold');
+  } catch(e) { toast('Error al descargar', 'error'); }
+}
+
+let cancelDl = false;
+async function downloadAll() {
+  if (!QR_TOKEN) { toast('Necesitas tu QR para descargar', 'error'); return; }
+  if (!photosData.length) return;
+  cancelDl = false;
+  toast(`Descargando ${photosData.length} fotos…`);
+  for (let i = 0; i < photosData.length; i++) {
+    if (cancelDl) break;
+    const p = photosData[i];
+    try {
+      const r = await fetch(`${API}/public/events/${EVENT_ID}/photos/${p.id}/download?t=${encodeURIComponent(QR_TOKEN)}`);
+      if (r.ok) {
+        const data = await r.json();
+        const a = document.createElement('a'); a.href = data.image_data; a.download = p.filename || `foto_${i+1}.jpg`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        await new Promise(res => setTimeout(res, 350));
+      }
+    } catch(e) {}
+  }
+  toast(`✓ ${photosData.length} fotos descargadas`, 'gold');
+}
+
+// ── LIGHTBOX ─────────────────────────────────────────────────
+function openLB(idx) {
+  lbIdx = idx; updateLB();
+  document.getElementById('lb').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  document.getElementById('lb').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function lbNav(d) { lbIdx = (lbIdx + d + photosData.length) % photosData.length; updateLB(); }
+function updateLB() {
+  const p = photosData[lbIdx];
+  if (!p) return;
+  document.getElementById('lb-img').src = p.thumb_data || '';
+  document.getElementById('lb-cap').textContent = p.caption || `Foto ${lbIdx+1}`;
+  document.getElementById('lb-counter').textContent = `${lbIdx+1} / ${photosData.length}`;
+}
+async function dlCurrentLB() { if (photosData[lbIdx]) await dlPhoto(photosData[lbIdx].id, photosData[lbIdx].filename || 'foto.jpg'); }
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lb').classList.contains('open')) return;
+  if (e.key==='ArrowLeft') lbNav(-1);
+  if (e.key==='ArrowRight') lbNav(1);
+  if (e.key==='Escape') closeLB();
+});
+document.getElementById('lb').addEventListener('click', e => { if (e.target === document.getElementById('lb')) closeLB(); });
+
+// ── SHARE ─────────────────────────────────────────────────────
+function copyLink() {
+  navigator.clipboard.writeText(location.href).then(() => toast('Enlace copiado')).catch(() => toast('No se pudo copiar', 'error'));
+}
+function shareEvent() {
+  if (navigator.share) {
+    navigator.share({ title: eventData?.name || 'Evento', url: location.href });
+  } else {
+    copyLink();
+  }
+}
+
+// ── PUBLIC API PROXY ROUTES (add to public endpoints) ─────────
+// Schedule and streaming are fetched via a workaround using the public event endpoint
+// We'll extend the fetch to try the public endpoint pattern
+
+// Extend API namespace for public schedule/streaming
+window._fetchPublicSchedule = async (eid) => {
+  // Try public endpoint first
+  const r = await fetch(`${API}/events/public/${eid}/schedule`);
+  if (r.ok) return r.json();
+  return { schedule: [] };
+};
+
+// ── INIT ──────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

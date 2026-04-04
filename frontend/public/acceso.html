@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Acceso — EventOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080a0f;--surface:#161b28;--lime:#b8ff35;--lime-dim:rgba(184,255,53,0.1);--lime-border:rgba(184,255,53,0.2);--white:#e8ecf4;--muted:#5c6480;--muted2:#8892b0;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--green:#10b981;--amber:#f59e0b;--red:#ef4444}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--white);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 0 40px;-webkit-font-smoothing:antialiased}
+.topbar{width:100%;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:10px;margin-bottom:0}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;display:flex;align-items:center;gap:7px}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.card{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:28px;width:100%;max-width:400px;margin:24px 20px 0}
+.loading{display:flex;align-items:center;justify-content:center;height:200px;flex-direction:column;gap:12px;color:var(--muted)}
+.spinner{width:24px;height:24px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--lime);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.qr-wrap{text-align:center}
+.qr-img{width:200px;height:200px;border-radius:12px;border:2px solid var(--lime-border);box-shadow:0 0 32px var(--lime-dim);margin:0 auto 20px;display:block}
+.guest-name{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid}
+.badge-green{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:var(--green)}
+.badge-amber{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3);color:var(--amber)}
+.badge-red{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:var(--red)}
+.info-row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:flex-start}
+.info-row:last-child{border-bottom:none}
+.info-label{color:var(--muted);min-width:80px;flex-shrink:0;font-size:12px;padding-top:1px}
+.info-val{color:var(--white);font-weight:400}
+.allergy-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:11px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--amber);margin:2px}
+.download-btn{width:100%;padding:12px;border-radius:8px;background:var(--lime);color:#080a0f;border:none;cursor:pointer;font-size:14px;font-weight:700;font-family:'Figtree',sans-serif;margin-top:20px;transition:all .15s}
+.download-btn:hover{background:#9de020}
+.error-state{text-align:center;padding:40px 20px}
+.error-icon{font-size:48px;margin-bottom:12px}
+.error-msg{font-size:16px;color:var(--muted2);margin-bottom:8px}
+.agenda-item{padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start}
+.agenda-item:last-child{border-bottom:none}
+.agenda-time{font-size:12px;color:var(--lime);font-weight:600;min-width:50px;flex-shrink:0}
+.agenda-title{font-size:13px;font-weight:500}
+.agenda-desc{font-size:12px;color:var(--muted2);margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="logo-dot"></span> EventOS</div>
+  <span style="font-size:12px;color:var(--muted);margin-left:auto">Mi acceso al evento</span>
+</div>
+
+<div id="root" class="card">
+  <div class="loading">
+    <div class="spinner"></div>
+    <span style="font-size:13px">Cargando tu acceso...</span>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const params = new URLSearchParams(window.location.search);
+const token = params.get('t');
+
+async function load() {
+  const root = document.getElementById('root');
+  if (!token) {
+    root.innerHTML = `<div class="error-state"><div class="error-icon">🔗</div><div class="error-msg">Enlace inválido</div><div style="font-size:13px;color:var(--muted)">El enlace de acceso no es válido o ha expirado</div></div>`;
+    return;
+  }
+
+  try {
+    const r = await fetch(`${API}/checkin/validate/${token}`);
+    const data = await r.json();
+
+    if (!data.valid) {
+      root.innerHTML = `<div class="error-state"><div class="error-icon">❌</div><div class="error-msg">QR no válido</div><div style="font-size:13px;color:var(--muted)">${data.reason || 'Este código no es válido'}</div></div>`;
+      return;
+    }
+
+    // Load full QR image
+    let qrImg = '';
+    try {
+      const qrR = await fetch(`${API}/checkin/qr-image/${token}`);
+      if (qrR.ok) {
+        const qrData = await qrR.json();
+        qrImg = qrData.image_data || '';
+      }
+    } catch(e) {}
+
+    const statusBadge = data.is_used
+      ? `<span class="badge badge-green">✓ Check-in realizado · ${data.checked_in_at ? new Date(data.checked_in_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : ''}</span>`
+      : `<span class="badge badge-amber">⏳ Pendiente de check-in</span>`;
+
+    root.innerHTML = `
+    <div class="qr-wrap">
+      ${qrImg ? `<img src="${qrImg}" class="qr-img" alt="Tu QR">` : `<div style="width:200px;height:200px;border-radius:12px;border:2px solid var(--border2);background:var(--surface);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:48px">📱</div>`}
+      <div class="guest-name">${data.guest_name || 'Invitado'}</div>
+      <div style="margin:8px 0 20px">${statusBadge}</div>
+      <div style="text-align:left;border-top:1px solid var(--border);padding-top:16px">
+        ${data.event_name ? `<div class="info-row"><span class="info-label">Evento</span><span class="info-val">${data.event_name}</span></div>` : ''}
+        ${data.venue ? `<div class="info-row"><span class="info-label">Lugar</span><span class="info-val">${data.venue}</span></div>` : ''}
+        ${data.starts_at ? `<div class="info-row"><span class="info-label">Fecha</span><span class="info-val">${new Date(data.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>` : ''}
+        ${data.zone ? `<div class="info-row"><span class="info-label">Zona</span><span class="info-val">📍 ${data.zone}</span></div>` : ''}
+        ${data.allergies?.length ? `<div class="info-row"><span class="info-label">Alergias</span><div>${data.allergies.map(a=>`<span class="allergy-chip">⚠ ${a}</span>`).join('')}</div></div>` : ''}
+      </div>
+      ${!data.is_used ? '<button class="download-btn" onclick="downloadPage()">⬇ Guardar como imagen</button>' : '<div style="margin-top:16px;font-size:13px;color:var(--muted);text-align:center">Tu entrada ya fue registrada. ¡Disfruta el evento!</div>'}
+    </div>`;
+  } catch(e) {
+    root.innerHTML = `<div class="error-state"><div class="error-icon">⚠</div><div class="error-msg">Error cargando acceso</div><div style="font-size:13px;color:var(--muted)">${e.message}</div></div>`;
+  }
+}
+
+function downloadPage() { window.print(); }
+
+load();
+</script>
+</body>
+</html>

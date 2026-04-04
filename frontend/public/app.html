@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>EventOS — Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Figtree:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080a0f;--bg2:#0d1018;--bg3:#111520;--surface:#161b28;--surface2:#1c2235;
+  --lime:#b8ff35;--lime2:#9de020;--lime-dim:rgba(184,255,53,.1);--lime-border:rgba(184,255,53,.2);
+  --blue:#3b82f6;--blue-dim:rgba(59,130,246,.1);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,.1);
+  --red:#ef4444;--red-dim:rgba(239,68,68,.1);
+  --green:#10b981;--green-dim:rgba(16,185,129,.1);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,.1);
+  --white:#e8ecf4;--muted:#5c6480;--muted2:#8892b0;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
+  --syne:'Syne',sans-serif;--fig:'Figtree',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--white);font-family:var(--fig);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.6;overflow:hidden}
+button,input,select,textarea{font-family:var(--fig);font-size:14px}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:4px}
+/* ── LAYOUT ── */
+#app{display:flex;height:100vh}
+.sidebar{width:224px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sidebar-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-family:var(--syne);font-weight:800;font-size:17px;letter-spacing:-.03em;flex-shrink:0}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.sidebar-nav{flex:1;overflow-y:auto;padding:6px 0}
+.nav-group{padding:10px 12px 3px;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.nav-link{display:flex;align-items:center;gap:9px;padding:7px 12px;color:var(--muted2);cursor:pointer;border-radius:6px;margin:1px 6px;transition:all .15s;font-size:13px;border:none;background:none;width:calc(100% - 12px);text-align:left}
+.nav-link:hover{color:var(--white);background:rgba(255,255,255,.04)}
+.nav-link.active{color:var(--lime);background:var(--lime-dim);font-weight:500}
+.nav-link .icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:10px;border-top:1px solid var(--border);flex-shrink:0}
+.user-badge{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--surface);border-radius:7px;cursor:pointer;transition:background .15s}
+.user-badge:hover{background:var(--surface2)}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--lime);flex-shrink:0}
+.user-info{flex:1;overflow:hidden}
+.user-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--muted)}
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:50px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar-title{font-family:var(--syne);font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-event-pill{display:flex;align-items:center;gap:5px;padding:3px 9px;background:var(--lime-dim);border:1px solid var(--lime-border);border-radius:999px;font-size:11px;color:var(--lime);font-weight:500;cursor:pointer;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.topbar-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:20px}
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 14px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;line-height:1}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--lime);color:#080a0f;font-weight:600}
+.btn-primary:hover:not(:disabled){background:var(--lime2);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface);color:var(--white);border:1px solid var(--border2)}
+.btn-secondary:hover:not(:disabled){background:var(--surface2)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.btn-danger:hover:not(:disabled){background:rgba(239,68,68,.2)}
+.btn-ghost{background:transparent;color:var(--muted2);border:1px solid var(--border)}
+.btn-ghost:hover:not(:disabled){color:var(--white);border-color:var(--border2)}
+.btn-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+.btn-amber:hover:not(:disabled){background:rgba(245,158,11,.2)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-icon{padding:6px;width:30px;height:30px}
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:18px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.card-title{font-family:var(--syne);font-size:14px;font-weight:700;letter-spacing:-.01em}
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
+.stat-val{font-family:var(--syne);font-size:26px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:3px}
+.stat-label{font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+/* ── TABLES ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:8px 10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface)}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.03);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015)}
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid;white-space:nowrap}
+.badge-lime{background:var(--lime-dim);border-color:var(--lime-border);color:var(--lime)}
+.badge-blue{background:var(--blue-dim);border-color:rgba(59,130,246,.25);color:var(--blue)}
+.badge-amber{background:var(--amber-dim);border-color:rgba(245,158,11,.25);color:var(--amber)}
+.badge-red{background:var(--red-dim);border-color:rgba(239,68,68,.25);color:var(--red)}
+.badge-green{background:var(--green-dim);border-color:rgba(16,185,129,.25);color:var(--green)}
+.badge-purple{background:var(--purple-dim);border-color:rgba(167,139,250,.25);color:var(--purple)}
+.badge-muted{background:rgba(255,255,255,.05);border-color:var(--border);color:var(--muted2)}
+/* ── FORMS ── */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:11px;font-weight:500;color:var(--muted2);margin-bottom:5px;letter-spacing:.02em}
+.form-label.req::after{content:' *';color:var(--red)}
+.form-control{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;color:var(--white);font-size:13px;transition:border-color .15s;outline:none}
+.form-control:focus{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime-dim)}
+.form-control::placeholder{color:var(--muted)}
+select.form-control option{background:var(--bg2);color:var(--white)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+textarea.form-control{resize:vertical;min-height:72px}
+.form-hint{font-size:10px;color:var(--muted);margin-top:3px}
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px)}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:540px;max-height:92vh;display:flex;flex-direction:column;animation:mIn .2s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.95) translateY(6px)}to{opacity:1;transform:none}}
+.modal-lg{max-width:680px}
+.modal-header{padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-title{font-family:var(--syne);font-size:16px;font-weight:700;letter-spacing:-.02em}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;line-height:1;padding:2px 4px;border-radius:4px;transition:color .15s}
+.modal-close:hover{color:var(--white)}
+.modal-body{padding:16px 20px;overflow-y:auto;flex:1}
+.modal-footer{padding:0 20px 18px;display:flex;gap:7px;justify-content:flex-end;flex-shrink:0;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+/* ── ALERTS ── */
+.alert{padding:9px 13px;border-radius:7px;font-size:13px;margin-bottom:12px;display:flex;align-items:flex-start;gap:7px;border:1px solid}
+.alert-error{background:var(--red-dim);border-color:rgba(239,68,68,.25);color:var(--red)}
+.alert-success{background:var(--green-dim);border-color:rgba(16,185,129,.25);color:var(--green)}
+.alert-info{background:var(--blue-dim);border-color:rgba(59,130,246,.25);color:var(--blue)}
+.alert-warn{background:var(--amber-dim);border-color:rgba(245,158,11,.25);color:var(--amber)}
+/* ── TOAST ── */
+#toast-container{position:fixed;bottom:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px;animation:tIn .25s ease;max-width:280px;border:1px solid;pointer-events:auto}
+@keyframes tIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.toast-success{background:#0d2e1e;border-color:rgba(16,185,129,.4);color:var(--green)}
+.toast-error{background:#2e0d0d;border-color:rgba(239,68,68,.4);color:var(--red)}
+.toast-info{background:#0d1a2e;border-color:rgba(59,130,246,.4);color:var(--blue)}
+.toast-warn{background:#2e1f0d;border-color:rgba(245,158,11,.4);color:var(--amber)}
+/* ── EMPTY ── */
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.4;display:block}
+.empty-text{font-size:15px;margin-bottom:4px;color:var(--muted2)}
+.empty-sub{font-size:12px}
+/* ── MISC ── */
+.spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--lime);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-page{display:flex;align-items:center;justify-content:center;height:160px;gap:10px;color:var(--muted);font-size:13px}
+.progress{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.progress-bar{height:100%;background:var(--lime);border-radius:3px;transition:width .4s ease;box-shadow:0 0 6px rgba(184,255,53,.4)}
+.color-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.allergy-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);color:var(--amber);margin:2px}
+.sep{border:none;border-top:1px solid var(--border);margin:16px 0}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px;overflow:auto}
+.auth-card{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:36px;width:100%;max-width:400px}
+.auth-logo{font-family:var(--syne);font-size:22px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.auth-sub{color:var(--muted2);font-size:13px;margin-bottom:24px;font-weight:300}
+.auth-footer{text-align:center;margin-top:18px;font-size:13px;color:var(--muted2)}
+.auth-footer a{color:var(--lime);cursor:pointer}
+/* ── EVENT CARDS ── */
+.event-card{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:18px;transition:border-color .2s,transform .2s;cursor:pointer;position:relative}
+.event-card:hover{border-color:rgba(184,255,53,.2);transform:translateY(-2px)}
+.event-card-actions{position:absolute;top:12px;right:12px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+.event-card:hover .event-card-actions{opacity:1}
+.event-card-title{font-family:var(--syne);font-size:16px;font-weight:700;margin:8px 0 6px;letter-spacing:-.02em}
+.event-card-meta{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.event-card-stats{display:flex;gap:14px}
+.event-stat{display:flex;flex-direction:column}
+.event-stat-num{font-family:var(--syne);font-size:19px;font-weight:700;color:var(--lime);line-height:1}
+.event-stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:1px}
+/* ── CHECKIN ── */
+.ci-result{padding:20px;text-align:center;border-radius:11px;margin-bottom:12px}
+.ci-ok{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}
+.ci-fail{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2)}
+.ci-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}
+.ci-icon{font-size:42px;margin-bottom:10px;display:block}
+.ci-name{font-family:var(--syne);font-size:20px;font-weight:700;margin-bottom:3px}
+.ci-detail{font-size:13px;color:var(--muted2)}
+/* ── RAFFLE ── */
+.raffle-prize-card{background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%);border:1px solid var(--border);border-top:3px solid var(--lime);border-radius:11px;padding:18px}
+.raffle-prize-card.done{border-top-color:var(--green)}
+.raffle-prize-card.no_eligible{border-top-color:var(--red)}
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:7px 14px;cursor:pointer;font-size:13px;color:var(--muted2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:var(--white)}
+.tab.active{color:var(--lime);border-bottom-color:var(--lime);font-weight:500}
+/* ── INPUT SEARCH ── */
+.search-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.search-bar .form-control{max-width:220px}
+/* ── FLOW STEPS ── */
+.flow-list{display:flex;flex-direction:column}
+.flow-item{display:flex;gap:12px;position:relative}
+.flow-item:not(:last-child)::before{content:'';position:absolute;left:13px;top:30px;bottom:0;width:1px;background:var(--border)}
+.flow-num{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--lime);flex-shrink:0;margin-top:2px}
+.flow-body{padding-bottom:20px;flex:1}
+.flow-body h4{font-size:13px;font-weight:600;margin-bottom:2px}
+.flow-body p{font-size:12px;color:var(--muted2)}
+/* ── RESPONSIVE ── */
+@media(max-width:700px){
+  .sidebar{position:fixed;z-index:200;height:100%;transform:translateX(-100%);transition:transform .25s}
+  .sidebar.open{transform:none}
+  .form-row,.form-row-3,.grid-2,.grid-3{grid-template-columns:1fr}
+  .content{padding:14px}
+  .topbar{padding:0 14px}
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="root"></div>
+<script>
+'use strict';
+
+// ── CONFIG ─────────────────────────────────────────────────────
+const API = '/api';
+
+const state = {
+  user: null, token: null, tenant: null,
+  currentPage: 'events', currentEvent: null, pageData: {}
+};
+
+// ── API ────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const headers = {};
+  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  const opts = { method, headers };
+  if (body instanceof FormData) {
+    opts.body = body;
+  } else if (body) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  try {
+    const r = await fetch(API + path, opts);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const e = new Error(data?.error?.message || `HTTP ${r.status}`);
+      e.code = data?.error?.code;
+      e.status = r.status;
+      throw e;
+    }
+    return data;
+  } catch(e) {
+    if (e.status === 401 && state.currentPage !== 'login') { logout(); return; }
+    throw e;
+  }
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${{success:'✓',error:'✕',info:'ℹ',warn:'⚠'}[type]||'•'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(16px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); }, 2800);
+}
+
+// ── AUTH ───────────────────────────────────────────────────────
+function initAuth() {
+  const t = localStorage.getItem('ev_token');
+  const u = localStorage.getItem('ev_user');
+  if (t && u) { state.token = t; state.user = JSON.parse(u); state.tenant = state.user.tenant; return true; }
+  return false;
+}
+function logout() {
+  localStorage.removeItem('ev_token'); localStorage.removeItem('ev_user');
+  state.token = null; state.user = null; state.tenant = null;
+  navigate('login');
+}
+function saveAuth(token, user) {
+  state.token = token; state.user = user; state.tenant = user.tenant;
+  localStorage.setItem('ev_token', token);
+  localStorage.setItem('ev_user', JSON.stringify(user));
+}
+
+// ── ROUTER ─────────────────────────────────────────────────────
+function navigate(page, data = {}) {
+  state.currentPage = page; state.pageData = data;
+  render();
+}
+
+// ── HELPERS ────────────────────────────────────────────────────
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function vc(id) { return document.getElementById(id)?.checked || false; }
+function vs(id) { return document.getElementById(id)?.value || ''; }
+
+function statusBadge(s) {
+  const m = {draft:['badge-muted','Borrador'],published:['badge-blue','Publicado'],live:['badge-lime','En vivo'],ended:['badge-red','Finalizado'],archived:['badge-muted','Archivado']};
+  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${l}</span>`;
+}
+function typeBadge(t) {
+  const m = {vip:['badge-amber','VIP'],general:['badge-muted','General'],staff:['badge-blue','Staff'],vendor:['badge-purple','Proveedor'],child:['badge-green','Niño']};
+  const [c,l] = m[t]||['badge-muted',t]; return `<span class="badge ${c}">${l}</span>`;
+}
+function rsvpBadge(s) {
+  const m = {confirmed:['badge-green','Confirmado'],pending:['badge-amber','Pendiente'],declined:['badge-red','Declinó'],waitlist:['badge-blue','En espera']};
+  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${l}</span>`;
+}
+function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}); }
+function fmtDateTime(d) { if (!d) return ''; return new Date(d).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function fmtTime(d) { if (!d) return ''; return new Date(d).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}); }
+function noEvent() { return `<div class="empty"><span class="empty-icon">🎟</span><div class="empty-text">Selecciona un evento primero</div><div class="empty-sub">Ve a Eventos y abre uno</div><br><button class="btn btn-primary" onclick="navigate('events')">Ver eventos</button></div>`; }
+function loading() { return `<div class="loading-page"><div class="spinner"></div><span>Cargando...</span></div>`; }
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(()=>toast('Copiado al portapapeles','info')).catch(()=>toast('No se pudo copiar','error'));
+}
+
+// ── RENDER SHELL ───────────────────────────────────────────────
+function render() {
+  const root = document.getElementById('root');
+  if (['login','register'].includes(state.currentPage)) {
+    root.innerHTML = state.currentPage === 'login' ? renderLogin() : renderRegister();
+    root.querySelector('body') || attachAuthHandlers();
+    return;
+  }
+  if (!state.token) { navigate('login'); return; }
+  root.innerHTML = renderShell();
+  setTimeout(() => { loadPage(); }, 0);
+}
+
+function renderShell() {
+  const ini = (state.user?.name||'U').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const navItems = [
+    {id:'dashboard',icon:'⬡',label:'Dashboard',group:'General'},
+    {id:'events',icon:'🎟',label:'Eventos',group:'General'},
+    {id:'checkin',icon:'✅',label:'Check-in Scanner',group:'Operación'},
+    {id:'raffle',icon:'🎲',label:'Rifas en vivo',group:'Operación'},
+    {id:'guests',icon:'👥',label:'Invitados',group:'Gestión'},
+    {id:'zones',icon:'🗺',label:'Zonas',group:'Gestión'},
+    {id:'vendors',icon:'🛠',label:'Proveedores',group:'Gestión'},
+    {id:'schedule',icon:'📅',label:'Agenda',group:'Gestión'},
+    {id:'streaming',icon:'📡',label:'Streaming',group:'Gestión'},
+    {id:'photos',icon:'📸',label:'Fotos & Galería',group:'Gestión'},
+    {id:'budget',icon:'💰',label:'Presupuesto',group:'Finanzas'},
+    {id:'team',icon:'👤',label:'Equipo',group:'Config'},
+  ];
+  let prev = '', nav = '';
+  for (const item of navItems) {
+    if (item.group !== prev) { nav += `<div class="nav-group">${item.group}</div>`; prev = item.group; }
+    nav += `<button class="nav-link ${state.currentPage===item.id?'active':''}" onclick="navigate('${item.id}')"><span class="icon">${item.icon}</span>${item.label}</button>`;
+  }
+  const evPill = state.currentEvent
+    ? `<div class="topbar-event-pill" onclick="navigate('events')" title="${state.currentEvent.name}">🎟 ${state.currentEvent.name}</div>`
+    : `<div class="topbar-event-pill" onclick="navigate('events')" style="border-color:var(--border);background:transparent;color:var(--muted2)">Sin evento activo</div>`;
+  const pageLabel = navItems.find(n=>n.id===state.currentPage)?.label || 'EventOS';
+  return `
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo"><span class="logo-dot"></span>EventOS</div>
+      <nav class="sidebar-nav">${nav}</nav>
+      <div class="sidebar-footer">
+        <div class="user-badge" onclick="logout()" title="Cerrar sesión">
+          <div class="user-avatar">${ini}</div>
+          <div class="user-info"><div class="user-name">${state.user?.name}</div><div class="user-role">${state.user?.role} · Salir</div></div>
+        </div>
+      </div>
+    </aside>
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-left"><div class="topbar-title">${pageLabel}</div>${evPill}</div>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </div>
+      <div class="content" id="page-content">${loading()}</div>
+    </div>
+  </div>`;
+}
+
+// ── PAGE LOADER ─────────────────────────────────────────────────
+async function loadPage() {
+  const el = document.getElementById('page-content');
+  if (!el) return;
+  try {
+    const pages = {
+      dashboard: renderDashboard, events: renderEvents,
+      guests: renderGuests, zones: renderZones,
+      checkin: renderCheckin, raffle: renderRaffle,
+      vendors: renderVendors, schedule: renderSchedule,
+      streaming: renderStreaming, team: renderTeam,
+      photos: renderPhotos, budget: renderBudget,
+    };
+    if (pages[state.currentPage]) await pages[state.currentPage](el);
+    else el.innerHTML = `<div class="empty"><span class="empty-icon">🚧</span><div class="empty-text">Página en construcción</div></div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">⚠ Error: ${e.message}</div>`;
+    console.error(e);
+  }
+}
+
+// ── MODAL ──────────────────────────────────────────────────────
+function showModal(title, body, buttons = [], size = '') {
+  const btnsHtml = buttons.map((b,i)=>`<button class="btn ${b.cls}" id="mbtn${i}">${b.label}</button>`).join('');
+  const el = document.createElement('div');
+  el.className = 'modal-overlay'; el.id = 'modal-overlay';
+  el.innerHTML = `<div class="modal ${size}"><div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body">${body}</div><div class="modal-footer">${btnsHtml}</div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el) closeModal(); });
+  buttons.forEach((b,i) => { if (b.action) el.querySelector(`#mbtn${i}`)?.addEventListener('click', b.action); });
+  el.querySelector('input, textarea, select')?.focus();
+}
+function closeModal() { document.getElementById('modal-overlay')?.remove(); }
+
+// ══════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════
+async function renderDashboard(el) {
+  if (!state.currentEvent) { el.innerHTML = `<div class="empty"><span class="empty-icon">🎟</span><div class="empty-text">Selecciona un evento para ver el dashboard</div><br><button class="btn btn-primary" onclick="navigate('events')">Ver eventos</button></div>`; return; }
+  el.innerHTML = loading();
+  const { stats } = await api('GET', `/events/${state.currentEvent.id}/stats`);
+  const pct = stats.attendance_rate;
+  const eventoUrl = location.origin + '/evento.html?e=' + state.currentEvent.id;
+  const registroUrl = location.origin + '/registro.html?e=' + state.currentEvent.id;
+  const regUrl = `${location.origin}/registro.html?e=${state.currentEvent.id}`;
+  el.innerHTML = `
+  <div id="topbar-actions-placeholder" style="display:none"></div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--white)">${stats.total_guests}</div><div class="stat-label">Invitados</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)">${stats.confirmed}</div><div class="stat-label">Confirmados</div></div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--lime)">${stats.checked_in}</div>
+      <div class="stat-label">Check-ins</div>
+      <div class="progress" style="margin-top:6px"><div class="progress-bar" style="width:${pct}%"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px">${pct}% asistencia</div>
+    </div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--purple)">${stats.raffles_done}</div><div class="stat-label">Rifas realizadas</div></div>
+  </div>
+  <div class="grid-2" style="margin-bottom:12px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Zonas</div><button class="btn btn-ghost btn-sm" onclick="navigate('zones')">Ver todas</button></div>
+      ${stats.zones.length === 0 ? '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px 0">Sin zonas</div>' :
+        stats.zones.map(z=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+          <span class="color-dot" style="background:${z.color_hex}"></span>
+          <span style="flex:1;font-size:13px">${z.name}</span>
+          <span style="font-size:11px;color:var(--muted)">${z.checked_in||0}/${z.guest_count||0}</span>
+          <div style="width:50px"><div class="progress"><div class="progress-bar" style="width:${z.guest_count>0?Math.min(100,Math.round((z.checked_in||0)/z.guest_count*100)):0}%"></div></div></div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Últimos check-ins</div><button class="btn btn-ghost btn-sm" onclick="navigate('checkin')">Ir al scanner</button></div>
+      ${stats.recent_checkins.length === 0 ? '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px 0">Sin check-ins aún</div>' :
+        stats.recent_checkins.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--lime);flex-shrink:0">${(c.first_name||'?')[0].toUpperCase()}</div>
+          <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.first_name} ${c.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${c.zone_name||'Sin zona'} · ${fmtTime(c.checked_in_at)}</div></div>
+          ${typeBadge(c.guest_type)}
+        </div>`).join('')}
+    </div>
+  </div>
+  ${stats.allergy_summary.length > 0 ? `
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-header"><div class="card-title">⚠ Resumen de alergias</div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${stats.allergy_summary.map(a=>`<div style="background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);border-radius:7px;padding:7px 12px;text-align:center"><div style="font-size:18px;font-weight:700;font-family:var(--syne);color:var(--amber)">${a.count}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${a.allergen_type}</div></div>`).join('')}
+    </div>
+  </div>` : ''}
+  <div class="card">
+    <div class="card-header"><div class="card-title">🔗 Links del evento</div></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">📺 Página pública (streaming, fotos, info)</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input class="form-control" value="${eventoUrl}" readonly style="flex:1;font-size:11px;font-family:monospace;min-width:0">
+          <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('${eventoUrl}')">Copiar</button>
+          <a href="${eventoUrl}" target="_blank" class="btn btn-secondary btn-sm">Abrir</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎟 Registro de invitados</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input class="form-control" value="${registroUrl}" readonly style="flex:1;font-size:11px;font-family:monospace;min-width:0">
+          <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('${registroUrl}')">Copiar</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  // Set topbar actions
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-amber btn-sm" onclick="showEventStatusModal('${state.currentEvent.id}','${state.currentEvent.status}')">Estado: ${state.currentEvent.status}</button><button class="btn btn-ghost btn-sm" onclick="showEventModal(${JSON.stringify(state.currentEvent).replace(/"/g,'&quot;')})">✏ Editar</button>`;
+}
+
+// ══════════════════════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════════════════════
+async function renderEvents(el) {
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showEventModal()">＋ Nuevo evento</button>`;
+  el.innerHTML = loading();
+  const { events } = await api('GET', '/events');
+  if (events.length === 0) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">🎟</span><div class="empty-text">No hay eventos</div><div class="empty-sub">Crea tu primer evento para empezar</div><br><button class="btn btn-primary" onclick="showEventModal()">＋ Crear evento</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+    ${events.map(e=>`
+    <div class="event-card" onclick="openEvent('${e.id}')">
+      <div class="event-card-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="showEventModal(null,'${e.id}')">✏</button>
+        <button class="btn btn-ghost btn-sm btn-icon" title="Estado" onclick="showEventStatusModal('${e.id}','${e.status}')">⚙</button>
+        <button class="btn btn-danger btn-sm btn-icon" title="Eliminar" onclick="deleteEvent('${e.id}')">✕</button>
+      </div>
+      <div>${statusBadge(e.status)}</div>
+      <div class="event-card-title">${e.name}</div>
+      <div class="event-card-meta">
+        <span>📅 ${fmtDate(e.starts_at)}</span>
+        ${e.venue_name?`<span>📍 ${e.venue_name}${e.city?`, ${e.city}`:''}</span>`:''}
+      </div>
+      <div class="event-card-stats">
+        <div class="event-stat"><div class="event-stat-num">${e.guest_count||0}</div><div class="event-stat-label">Invitados</div></div>
+        <div class="event-stat"><div class="event-stat-num">${e.checkin_count||0}</div><div class="event-stat-label">Check-ins</div></div>
+        ${e.capacity?`<div class="event-stat"><div class="event-stat-num">${e.capacity}</div><div class="event-stat-label">Capacidad</div></div>`:''}
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+async function openEvent(id) {
+  const { event } = await api('GET', `/events/${id}`);
+  state.currentEvent = event;
+  navigate('dashboard');
+}
+
+async function deleteEvent(id) {
+  if (!confirm('¿Eliminar este evento? Esta acción no se puede deshacer.')) return;
+  try { await api('DELETE', `/events/${id}`); toast('Evento eliminado'); renderEvents(document.getElementById('page-content')); }
+  catch(e) { toast(e.message,'error'); }
+}
+
+function showEventStatusModal(eid, current) {
+  const statuses = [{v:'draft',l:'Borrador'},{v:'published',l:'Publicado'},{v:'live',l:'En vivo'},{v:'ended',l:'Finalizado'},{v:'archived',l:'Archivado'}];
+  showModal('Cambiar estado del evento', `
+  <div class="form-group"><label class="form-label">Estado actual: ${statusBadge(current)}</label>
+    <select class="form-control" id="new-status">${statuses.map(s=>`<option value="${s.v}" ${s.v===current?'selected':''}>${s.l}</option>`).join('')}</select>
+  </div>`, [
+    {label:'Cancelar',cls:'btn-ghost',action:closeModal},
+    {label:'Cambiar estado',cls:'btn-primary',action:async()=>{
+      const ns = vs('new-status');
+      try { await api('PATCH',`/events/${eid}/status`,{status:ns}); if(state.currentEvent?.id===eid){state.currentEvent.status=ns;} toast('Estado actualizado'); closeModal(); loadPage(); }
+      catch(e){toast(e.message,'error');}
+    }}
+  ]);
+}
+
+function showEventModal(event = null, loadId = null) {
+  const load = async () => {
+    if (loadId && !event) {
+      try { const r = await api('GET', `/events/${loadId}`); event = r.event; } catch(e) { toast(e.message,'error'); return; }
+    }
+    const isEdit = !!event;
+    const now = new Date();
+    const ds = new Date(now.getTime()+7*24*60*60*1000).toISOString().slice(0,16);
+    const de = new Date(now.getTime()+7*24*60*60*1000+4*60*60*1000).toISOString().slice(0,16);
+    showModal(`${isEdit?'Editar':'Crear'} evento`, `
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="ef-name" value="${event?.name||''}" placeholder="Mi gran evento"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label req">Inicio</label><input type="datetime-local" class="form-control" id="ef-starts" value="${event?.starts_at?.slice(0,16)||ds}"></div>
+      <div class="form-group"><label class="form-label req">Fin</label><input type="datetime-local" class="form-control" id="ef-ends" value="${event?.ends_at?.slice(0,16)||de}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Lugar</label><input class="form-control" id="ef-venue" value="${event?.venue_name||''}" placeholder="Salón Los Arcos"></div>
+      <div class="form-group"><label class="form-label">Ciudad</label><input class="form-control" id="ef-city" value="${event?.city||''}" placeholder="Ciudad de México"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Dirección completa</label><input class="form-control" id="ef-addr" value="${event?.venue_address||''}" placeholder="Av. Principal 123"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Capacidad máxima</label><input type="number" class="form-control" id="ef-cap" value="${event?.capacity||''}" placeholder="Sin límite" min="1"></div>
+      <div class="form-group"><label class="form-label">País</label>
+        <select class="form-control" id="ef-country">
+          ${['MX:México','CO:Colombia','AR:Argentina','ES:España','CL:Chile','PE:Perú','US:EE.UU.'].map(x=>{const[v,l]=x.split(':');return`<option value="${v}"${event?.country===v?' selected':''}>${l}</option>`;}).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="ef-desc" placeholder="Descripción del evento...">${event?.description||''}</textarea></div>`,
+    [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+     {label:isEdit?'Guardar':'Crear evento',cls:'btn-primary',action:async()=>{
+      const body={name:v('ef-name'),starts_at:v('ef-starts'),ends_at:v('ef-ends'),venue_name:v('ef-venue')||null,city:v('ef-city')||null,venue_address:v('ef-addr')||null,capacity:v('ef-cap')||null,country:vs('ef-country'),description:v('ef-desc')||null};
+      if(!body.name||!body.starts_at||!body.ends_at) return toast('Completa los campos requeridos','error');
+      try {
+        if(isEdit){await api('PUT',`/events/${event.id}`,body);if(state.currentEvent?.id===event.id){const r=await api('GET',`/events/${event.id}`);state.currentEvent=r.event;}toast('Evento actualizado');}
+        else{const r=await api('POST','/events',body);state.currentEvent=r.event;toast('Evento creado');navigate('dashboard');}
+        closeModal(); if(state.currentPage==='events') renderEvents(document.getElementById('page-content'));
+      }catch(e){toast(e.message,'error');}
+    }}]);
+  };
+  load();
+}
+
+// ══════════════════════════════════════════════════════
+// GUESTS
+// ══════════════════════════════════════════════════════
+async function renderGuests(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="showImportModal()">↑ CSV</button><button class="btn btn-ghost btn-sm" onclick="exportGuestsCSV()">↓ Exportar</button><button class="btn btn-primary" onclick="showGuestModal()">＋ Invitado</button>`;
+  el.innerHTML = `
+  <div class="search-bar">
+    <input class="form-control" id="gs-search" placeholder="Buscar nombre o email…" oninput="debouncedLoadGuests()">
+    <select class="form-control" id="gs-type" style="max-width:130px" onchange="loadGuestsTable()"><option value="">Todo tipo</option><option value="general">General</option><option value="vip">VIP</option><option value="staff">Staff</option><option value="child">Niño</option></select>
+    <select class="form-control" id="gs-rsvp" style="max-width:140px" onchange="loadGuestsTable()"><option value="">Todo RSVP</option><option value="confirmed">Confirmado</option><option value="pending">Pendiente</option><option value="declined">Declinó</option></select>
+    <select class="form-control" id="gs-ci" style="max-width:140px" onchange="loadGuestsTable()"><option value="">Check-in: todos</option><option value="1">Con check-in</option><option value="0">Sin check-in</option></select>
+  </div>
+  <div id="guests-wrap">${loading()}</div>`;
+  await loadGuestsTable();
+}
+
+let _gsTimer = null;
+function debouncedLoadGuests() { clearTimeout(_gsTimer); _gsTimer = setTimeout(loadGuestsTable, 350); }
+
+async function loadGuestsTable(params = {}) {
+  const wrap = document.getElementById('guests-wrap');
+  if (!wrap) return;
+  const qs = new URLSearchParams({
+    limit: 150,
+    ...(v('gs-search') && { search: v('gs-search') }),
+    ...(vs('gs-type') && { guest_type: vs('gs-type') }),
+    ...(vs('gs-rsvp') && { rsvp_status: vs('gs-rsvp') }),
+    ...(vs('gs-ci') !== '' && { has_checkin: vs('gs-ci') }),
+    ...params
+  }).toString();
+  try {
+    const { guests, total } = await api('GET', `/events/${state.currentEvent.id}/guests?${qs}`);
+    if (!guests.length) { wrap.innerHTML = `<div class="empty"><span class="empty-icon">👥</span><div class="empty-text">Sin resultados</div><div class="empty-sub">Agrega invitados o ajusta los filtros</div></div>`; return; }
+    wrap.innerHTML = `
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between"><span>${total} invitados en total</span><span>${guests.length} mostrados</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Nombre</th><th>Tipo</th><th>RSVP</th><th>Zona</th><th>Check-in</th><th>Dieta</th><th style="width:90px"></th></tr></thead>
+        <tbody>${guests.map(g=>`<tr>
+          <td><div style="font-weight:500">${g.first_name} ${g.last_name||''}</div>${g.email?`<div style="font-size:11px;color:var(--muted)">${g.email}</div>`:''}</td>
+          <td>${typeBadge(g.guest_type)}</td>
+          <td>${rsvpBadge(g.rsvp_status)}</td>
+          <td>${g.zone_name?`<div style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:${g.zone_color||'#6366f1'}"></span><span style="font-size:12px">${g.zone_name}</span></div>`:'<span style="color:var(--muted)">—</span>'}</td>
+          <td>${g.has_checkin?`<span class="badge badge-green">✓ ${g.checked_in_at?fmtTime(g.checked_in_at):''}</span>`:'<span class="badge badge-muted">—</span>'}</td>
+          <td>${g.dietary_notes?`<span class="allergy-chip" title="${g.dietary_notes}">⚠</span>`:'—'}</td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="showGuestDetail('${g.id}')" title="Ver QR">📱</button>
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="showGuestModal('${g.id}')" title="Editar">✏</button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="deleteGuest('${g.id}')" title="Eliminar">✕</button>
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { wrap.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`; }
+}
+
+async function showGuestModal(guestId = null) {
+  let guest = null;
+  if (guestId) {
+    try { const r = await api('GET', `/events/${state.currentEvent.id}/guests/${guestId}`); guest = r.guest; } catch(e) { toast(e.message,'error'); return; }
+  }
+  const { zones } = await api('GET', `/events/${state.currentEvent.id}/zones`).catch(()=>({zones:[]}));
+  const zOpts = zones.map(z=>`<option value="${z.id}" ${guest?.zone_id===z.id?'selected':''}>${z.name}</option>`).join('');
+  showModal(guest?'Editar invitado':'Nuevo invitado', `
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="gf-fn" value="${guest?.first_name||''}" placeholder="Juan"></div>
+    <div class="form-group"><label class="form-label">Apellido</label><input class="form-control" id="gf-ln" value="${guest?.last_name||''}" placeholder="García"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="gf-email" value="${guest?.email||''}" placeholder="juan@email.com"></div>
+    <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="gf-phone" value="${guest?.phone||''}" placeholder="+52 55 1234 5678"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="gf-type"><option value="general" ${guest?.guest_type==='general'?'selected':''}>General</option><option value="vip" ${guest?.guest_type==='vip'?'selected':''}>VIP</option><option value="staff" ${guest?.guest_type==='staff'?'selected':''}>Staff</option><option value="child" ${guest?.guest_type==='child'?'selected':''}>Niño</option></select></div>
+    <div class="form-group"><label class="form-label">RSVP</label><select class="form-control" id="gf-rsvp"><option value="pending" ${guest?.rsvp_status==='pending'?'selected':''}>Pendiente</option><option value="confirmed" ${guest?.rsvp_status==='confirmed'?'selected':''}>Confirmado</option><option value="declined" ${guest?.rsvp_status==='declined'?'selected':''}>Declinó</option><option value="waitlist" ${guest?.rsvp_status==='waitlist'?'selected':''}>En espera</option></select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Zona</label><select class="form-control" id="gf-zone"><option value="">Sin zona</option>${zOpts}</select></div>
+    <div class="form-group"><label class="form-label">Grupo / Mesa</label><input class="form-control" id="gf-group" value="${guest?.group_name||''}" placeholder="Mesa 1, Familia García…"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Notas dietéticas / alergias</label><textarea class="form-control" id="gf-diet" placeholder="Vegano, alergia a mariscos, sin gluten…">${guest?.dietary_notes||''}</textarea></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:guest?'Guardar':'Agregar',cls:'btn-primary',action:async()=>{
+    const body={first_name:v('gf-fn'),last_name:v('gf-ln')||null,email:v('gf-email')||null,phone:v('gf-phone')||null,guest_type:vs('gf-type'),rsvp_status:vs('gf-rsvp'),zone_id:vs('gf-zone')||null,group_name:v('gf-group')||null,dietary_notes:v('gf-diet')||null};
+    if(!body.first_name) return toast('El nombre es requerido','error');
+    try {
+      if(guest) await api('PUT',`/events/${state.currentEvent.id}/guests/${guest.id}`,body);
+      else await api('POST',`/events/${state.currentEvent.id}/guests`,body);
+      toast(guest?'Invitado actualizado':'Invitado agregado'); closeModal(); loadGuestsTable();
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function showGuestDetail(guestId) {
+  try {
+    const { guest } = await api('GET', `/events/${state.currentEvent.id}/guests/${guestId}`);
+    const regUrl = `${location.origin}/acceso.html?t=${guest.qr?.token||''}`;
+    showModal(`${guest.first_name} ${guest.last_name||''}`, `
+    <div style="text-align:center;margin-bottom:16px">
+      ${guest.qr?.image_data ? `<img src="${guest.qr.image_data}" style="width:180px;height:180px;border-radius:10px;border:2px solid var(--lime-border)" alt="QR">` : '<div style="height:180px;background:var(--bg3);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)">Sin QR</div>'}
+      <div style="margin-top:8px">${guest.checkin ? `<span class="badge badge-green">✓ Check-in: ${fmtDateTime(guest.checkin.checked_in_at)}</span>` : '<span class="badge badge-amber">Sin check-in</span>'}</div>
+    </div>
+    ${guest.qr?.token ? `<div style="display:flex;gap:6px;margin-bottom:14px"><input class="form-control" value="${regUrl}" readonly style="font-size:11px;font-family:monospace"><button class="btn btn-ghost btn-sm" onclick="copyToClipboard('${regUrl}')">Copiar</button></div>` : ''}
+    <div style="display:flex;flex-direction:column;gap:0">
+      ${[['Email',guest.email],['Teléfono',guest.phone],['Grupo',guest.group_name],['Zona',guest.zone_name],['Dieta',guest.dietary_notes]].filter(([,v])=>v).map(([k,vl])=>`<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted);min-width:60px;font-size:11px">${k}</span><span style="font-size:13px">${vl}</span></div>`).join('')}
+    </div>
+    ${guest.allergies?.length ? `<div style="margin-top:10px">${guest.allergies.map(a=>`<span class="allergy-chip">⚠ ${a.allergen_type}</span>`).join('')}</div>` : ''}`,
+    [{label:'Regen. QR',cls:'btn-ghost',action:async()=>{await api('POST',`/events/${state.currentEvent.id}/guests/${guestId}/qr/regenerate`);toast('QR regenerado');closeModal();showGuestDetail(guestId);}},
+     {label:'Cerrar',cls:'btn-secondary',action:closeModal}]);
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function deleteGuest(id) {
+  if (!confirm('¿Eliminar este invitado?')) return;
+  try { await api('DELETE',`/events/${state.currentEvent.id}/guests/${id}`); toast('Eliminado'); loadGuestsTable(); }
+  catch(e) { toast(e.message,'error'); }
+}
+
+async function exportGuestsCSV() {
+  if (!state.currentEvent) return;
+  try {
+    const { guests } = await api('GET', `/events/${state.currentEvent.id}/guests?limit=5000`);
+    const headers = ['first_name','last_name','email','phone','guest_type','rsvp_status','group_name','zone_name','dietary_notes','has_checkin','checked_in_at'];
+    const rows = guests.map(g=>headers.map(h=>{
+      const val = g[h]??'';
+      return `"${String(val).replace(/"/g,'""')}"`;
+    }).join(','));
+    const csv = [headers.join(','),...rows].join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+    a.download = `invitados_${state.currentEvent.name.replace(/\s+/g,'_')}.csv`;
+    a.click();
+    toast('CSV descargado');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function showImportModal() {
+  const tmpl = 'first_name,last_name,email,phone,group,type\nJuan,García,juan@email.com,+521234,Mesa 1,general\nMaría,López,maria@email.com,,Mesa 1,vip\n';
+  showModal('Importar invitados desde CSV', `
+  <div class="alert alert-info" style="margin-bottom:12px">Columnas: <strong>first_name, last_name, email, phone, group, type</strong></div>
+  <div style="margin-bottom:12px">
+    <a href="data:text/csv;charset=utf-8,${encodeURIComponent(tmpl)}" download="plantilla_invitados.csv" class="btn btn-ghost btn-sm">⬇ Descargar plantilla CSV</a>
+  </div>
+  <div class="form-group"><label class="form-label req">Archivo CSV</label><input type="file" class="form-control" id="csv-file" accept=".csv,.txt"></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Importar',cls:'btn-primary',action:async()=>{
+    const file = document.getElementById('csv-file')?.files[0];
+    if (!file) return toast('Selecciona un archivo','error');
+    const fd = new FormData(); fd.append('file', file);
+    const btn = document.getElementById('mbtn1');
+    if (btn) { btn.disabled=true; btn.innerHTML='<div class="spinner" style="width:14px;height:14px;border-width:2px"></div> Importando…'; }
+    try {
+      const r = await api('POST',`/events/${state.currentEvent.id}/guests/import`,fd);
+      toast(`✓ ${r.inserted} importados · ${r.errors} errores · ${r.duplicates} duplicados`,'info');
+      closeModal(); loadGuestsTable();
+    }catch(e){toast(e.message,'error');if(btn){btn.disabled=false;btn.innerHTML='Importar';}}
+  }}]);
+}
+
+// ══════════════════════════════════════════════════════
+// ZONES
+// ══════════════════════════════════════════════════════
+async function renderZones(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showZoneModal()">＋ Zona</button>`;
+  const { zones } = await api('GET', `/events/${state.currentEvent.id}/zones`);
+  if (!zones.length) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">🗺</span><div class="empty-text">Sin zonas</div><div class="empty-sub">Las zonas organizan el espacio del evento</div><br><button class="btn btn-primary" onclick="showZoneModal()">＋ Crear zona</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+    ${zones.map(z=>`<div class="card" style="border-left:3px solid ${z.color_hex}">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px">
+        <span class="color-dot" style="background:${z.color_hex};width:11px;height:11px"></span>
+        <div style="flex:1;font-weight:600;font-size:13px">${z.name}</div>
+        <span class="badge badge-muted">${z.type}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+        <div style="text-align:center;background:var(--bg3);border-radius:6px;padding:7px"><div style="font-family:var(--syne);font-size:18px;font-weight:700;color:var(--lime)">${z.checked_in||0}</div><div style="font-size:9px;color:var(--muted)">CHECK-INS</div></div>
+        <div style="text-align:center;background:var(--bg3);border-radius:6px;padding:7px"><div style="font-family:var(--syne);font-size:18px;font-weight:700">${z.guest_count||0}</div><div style="font-size:9px;color:var(--muted)">INVITADOS</div></div>
+      </div>
+      ${z.capacity?`<div class="progress" style="margin-bottom:6px"><div class="progress-bar" style="width:${z.guest_count>0?Math.min(100,Math.round((z.guest_count||0)/z.capacity*100)):0}%"></div></div><div style="font-size:10px;color:var(--muted)">${z.guest_count||0}/${z.capacity} capacidad</div>`:''}
+      <div style="display:flex;gap:5px;margin-top:10px">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="showZoneModal(${JSON.stringify(z).replace(/"/g,'&quot;')})">Editar</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteZone('${z.id}')">✕</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function showZoneModal(zone = null) {
+  const colors = ['#b8ff35','#3b82f6','#a78bfa','#f59e0b','#ef4444','#10b981','#ec4899','#06b6d4','#f97316','#84cc16'];
+  showModal(zone?'Editar zona':'Nueva zona', `
+  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="zf-name" value="${zone?.name||''}" placeholder="Mesa VIP, Área principal…"></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="zf-type">${['general','vip','table','stage','lounge','outdoor','custom'].map(t=>`<option value="${t}" ${zone?.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">Capacidad</label><input type="number" class="form-control" id="zf-cap" value="${zone?.capacity||''}" placeholder="Sin límite" min="1"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Color</label>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">
+      ${colors.map(c=>`<span onclick="document.getElementById('zf-color').value='${c}';this.style.outline='2px solid white';this.style.outlineOffset='2px';document.querySelectorAll('.cpick').forEach(e=>e!==this&&(e.style.outline='none'))" class="cpick" style="width:26px;height:26px;border-radius:50%;background:${c};cursor:pointer;flex-shrink:0;${(zone?.color_hex||'#b8ff35')===c?'outline:2px solid white;outline-offset:2px':''}"></span>`).join('')}
+      <input type="color" class="form-control" id="zf-color" value="${zone?.color_hex||'#6366f1'}" style="width:36px;height:26px;padding:1px;border-radius:4px;flex-shrink:0">
+    </div>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:zone?'Guardar':'Crear',cls:'btn-primary',action:async()=>{
+    const body={name:v('zf-name'),type:vs('zf-type'),capacity:v('zf-cap')||null,color_hex:vs('zf-color')};
+    if(!body.name) return toast('El nombre es requerido','error');
+    try{
+      if(zone) await api('PUT',`/events/${state.currentEvent.id}/zones/${zone.id}`,body);
+      else await api('POST',`/events/${state.currentEvent.id}/zones`,body);
+      toast('Zona guardada');closeModal();renderZones(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function deleteZone(id) {
+  if (!confirm('¿Eliminar esta zona?')) return;
+  try{await api('DELETE',`/events/${state.currentEvent.id}/zones/${id}`);toast('Zona eliminada');renderZones(document.getElementById('page-content'));}
+  catch(e){toast(e.message,'error');}
+}
+
+// ══════════════════════════════════════════════════════
+// CHECK-IN SCANNER
+// ══════════════════════════════════════════════════════
+async function renderCheckin(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  el.innerHTML = `
+  <div style="max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📱 Scanner QR</div>${statusBadge(state.currentEvent.status)}</div>
+      <div style="position:relative;height:120px;background:var(--bg3);border-radius:8px;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:14px">
+        <div style="text-align:center;color:var(--muted)"><div style="font-size:28px;margin-bottom:4px">📷</div><div style="font-size:12px">Ingresa el token del QR</div></div>
+        <div style="position:absolute;width:100%;height:2px;background:var(--lime);box-shadow:0 0 10px var(--lime);animation:scan 2s linear infinite"></div>
+      </div>
+      <style>@keyframes scan{0%{top:0;position:absolute}100%{top:100%;position:absolute}}</style>
+      <div style="display:flex;gap:8px">
+        <input class="form-control" id="ci-token" placeholder="Pegar token del QR aquí…" style="flex:1">
+        <button class="btn btn-primary" onclick="doQRCheckin()">Check-in</button>
+      </div>
+      <div class="form-hint">En una implementación con cámara, se puede integrar una librería de escaneo QR (e.g. html5-qrcode)</div>
+    </div>
+    <div id="ci-result"></div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔍 Check-in manual por nombre</div></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input class="form-control" id="ci-msearch" placeholder="Buscar invitado…" style="flex:1" oninput="searchManualCI()">
+      </div>
+      <div id="ci-manual-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Check-ins de hoy</div><span id="ci-count" class="badge badge-lime">0</span></div>
+      <div id="ci-recent-list" style="max-height:220px;overflow-y:auto"></div>
+    </div>
+  </div>`;
+  document.getElementById('ci-token')?.addEventListener('keypress', e => { if (e.key==='Enter') doQRCheckin(); });
+  document.getElementById('ci-msearch')?.addEventListener('keypress', e => { if (e.key==='Enter') searchManualCI(); });
+  loadRecentCheckins();
+}
+
+async function loadRecentCheckins() {
+  const el = document.getElementById('ci-recent-list');
+  const cnt = document.getElementById('ci-count');
+  if (!el || !state.currentEvent) return;
+  try {
+    const { checkins, total } = await api('GET', `/checkin/event/${state.currentEvent.id}?limit=20`);
+    if (cnt) cnt.textContent = total;
+    el.innerHTML = checkins.length === 0 ? '<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Sin check-ins aún</div>' :
+      checkins.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+        <div style="width:26px;height:26px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--lime)">${(c.first_name||'?')[0].toUpperCase()}</div>
+        <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500">${c.first_name} ${c.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${c.zone_name||'Sin zona'} · ${fmtDateTime(c.checked_in_at)} · ${c.method==='manual'?'Manual':'QR'}</div></div>
+        ${typeBadge(c.guest_type)}
+      </div>`).join('');
+  } catch(e) {}
+}
+
+async function doQRCheckin() {
+  const token = document.getElementById('ci-token')?.value?.trim();
+  if (!token) return toast('Ingresa un token','error');
+  const resultEl = document.getElementById('ci-result');
+  resultEl.innerHTML = `<div style="text-align:center;padding:12px"><div class="spinner" style="margin:0 auto"></div></div>`;
+  try {
+    const r = await api('POST', '/checkin/scan', { token });
+    const g = r.guest;
+    resultEl.innerHTML = `<div class="ci-result ci-ok">
+      <span class="ci-icon">✅</span>
+      <div class="ci-name">${g.name}</div>
+      <div class="ci-detail">${g.zone?`📍 ${g.zone} · `:''}${g.guest_type}</div>
+      ${g.allergies?.length?`<div style="margin-top:8px">${g.allergies.map(a=>`<span class="allergy-chip">⚠ ${a.allergen_type}</span>`).join('')}</div>`:''}
+      ${g.dietary_notes?`<div style="margin-top:6px;font-size:11px;color:var(--amber)">🍽 ${g.dietary_notes}</div>`:''}
+    </div>`;
+    document.getElementById('ci-token').value = '';
+    setTimeout(()=>{resultEl.innerHTML='';},4000);
+    loadRecentCheckins();
+  } catch(e) {
+    const msgs = {ALREADY_USED:'QR ya utilizado anteriormente',ALREADY_CHECKED_IN:'El invitado ya hizo check-in',INVALID_TOKEN:'Token QR no válido',EXPIRED:'QR expirado'};
+    const isWarn = ['ALREADY_USED','ALREADY_CHECKED_IN'].includes(e.code);
+    resultEl.innerHTML = `<div class="ci-result ${isWarn?'ci-warn':'ci-fail'}">
+      <span class="ci-icon">${isWarn?'⚠':'❌'}</span>
+      <div class="ci-name">${msgs[e.code]||e.message}</div>
+    </div>`;
+    setTimeout(()=>{resultEl.innerHTML='';},3000);
+  }
+}
+
+async function searchManualCI() {
+  const q = document.getElementById('ci-msearch')?.value?.trim();
+  const el = document.getElementById('ci-manual-list');
+  if (!q||q.length<2) { el.innerHTML=''; return; }
+  try {
+    const { guests } = await api('GET', `/events/${state.currentEvent.id}/guests?search=${encodeURIComponent(q)}&limit=8`);
+    el.innerHTML = guests.map(g=>`<div style="display:flex;align-items:center;gap:8px;padding:7px;border-radius:7px;background:var(--bg3);margin-bottom:5px">
+      <div style="flex:1"><div style="font-weight:500;font-size:13px">${g.first_name} ${g.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${g.zone_name||'Sin zona'} · ${g.guest_type}</div></div>
+      ${g.has_checkin?'<span class="badge badge-green">✓ Ya registrado</span>':`<button class="btn btn-primary btn-sm" onclick="doManualCI('${g.id}','${g.first_name} ${g.last_name||''}')">Check-in</button>`}
+    </div>`).join('') || '<div style="color:var(--muted);font-size:12px;padding:6px">Sin resultados</div>';
+  } catch(e) {}
+}
+
+async function doManualCI(guestId, name) {
+  try {
+    await api('POST', '/checkin/manual', { guest_id: guestId, event_id: state.currentEvent.id });
+    toast(`✓ Check-in: ${name}`);
+    searchManualCI();
+    loadRecentCheckins();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════
+// RAFFLE
+// ══════════════════════════════════════════════════════
+async function renderRaffle(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showRaffleModal()">＋ Nueva rifa</button>`;
+  el.innerHTML = loading();
+  const { raffles } = await api('GET', `/events/${state.currentEvent.id}/raffles`);
+  if (!raffles.length) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">🎲</span><div class="empty-text">Sin rifas configuradas</div><div class="empty-sub">Crea una rifa para sortear premios en vivo</div><br><button class="btn btn-primary" onclick="showRaffleModal()">＋ Crear rifa</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+    ${raffles.map(r=>`<div class="raffle-prize-card ${r.status}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="font-family:var(--syne);font-size:15px;font-weight:700;margin-bottom:2px">${r.name}</div>
+          ${r.prize_description?`<div style="font-size:11px;color:var(--muted2)">${r.prize_description}</div>`:''}
+        </div>
+        <span class="badge ${r.status==='done'?'badge-green':r.status==='no_eligible'?'badge-red':'badge-amber'}">${r.status==='done'?'Completada':r.status==='no_eligible'?'Sin elegibles':'Pendiente'}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:4px">
+        ${r.require_checkin?'<span class="badge badge-muted">Solo asistentes</span>':''}
+        ${r.exclude_prev_winners?'<span class="badge badge-muted">Sin rep.</span>':''}
+        ${r.max_winners>1?`<span class="badge badge-blue">${r.max_winners} premios</span>`:''}
+      </div>
+      ${r.winners.length?`<div style="margin-bottom:12px;display:flex;flex-direction:column;gap:4px">
+        ${r.winners.map(w=>`<div style="display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--lime-dim);border:1px solid var(--lime-border);border-radius:7px">
+          <span style="font-size:14px">🏆</span>
+          <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--lime)">${w.first_name} ${w.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${w.zone_name||'Sin zona'} · #${w.position}</div></div>
+        </div>`).join('')}
+      </div>`:''}
+      ${r.status==='pending'||r.winners_count<r.max_winners?`<button class="btn btn-primary" style="width:100%" onclick="drawRaffle('${r.id}')">🎲 ¡Sortear${r.winners_count>0?` (${r.winners_count}/${r.max_winners})`:''}!</button>`:''}
+    </div>`).join('')}
+  </div>`;
+}
+
+async function showRaffleModal() {
+  const { zones } = await api('GET', `/events/${state.currentEvent.id}/zones`).catch(()=>({zones:[]}));
+  showModal('Nueva rifa', `
+  <div class="form-group"><label class="form-label req">Nombre del premio</label><input class="form-control" id="rf-name" placeholder="Cena para dos, Viaje sorpresa…"></div>
+  <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="rf-prize" placeholder="Detalles del premio…" style="min-height:60px"></textarea></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Máx. ganadores</label><input type="number" class="form-control" id="rf-max" value="1" min="1" max="100"></div>
+    <div class="form-group"><label class="form-label">Filtrar zona</label><select class="form-control" id="rf-zone"><option value="">Todas las zonas</option>${zones.map(z=>`<option value="${z.id}">${z.name}</option>`).join('')}</select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Tipo de invitado</label><select class="form-control" id="rf-gtype"><option value="">Todos</option><option value="general">General</option><option value="vip">VIP</option><option value="staff">Staff</option></select></div>
+    <div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input type="checkbox" id="rf-ci" checked> Solo invitados con check-in</label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input type="checkbox" id="rf-excl" checked> Excluir ganadores previos del evento</label>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Crear rifa',cls:'btn-primary',action:async()=>{
+    const body={name:v('rf-name'),prize_description:v('rf-prize')||null,max_winners:parseInt(v('rf-max'))||1,filter_zone_id:vs('rf-zone')||null,filter_guest_type:vs('rf-gtype')||null,require_checkin:vc('rf-ci'),exclude_prev_winners:vc('rf-excl')};
+    if(!body.name) return toast('El nombre es requerido','error');
+    try{await api('POST',`/events/${state.currentEvent.id}/raffles`,body);toast('Rifa creada');closeModal();renderRaffle(document.getElementById('page-content'));}
+    catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function drawRaffle(raffleId) {
+  const btns = document.querySelectorAll(`button[onclick="drawRaffle('${raffleId}')"]`);
+  btns.forEach(b=>{b.disabled=true;b.innerHTML='<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0 auto"></div>';});
+  try {
+    const r = await api('POST', `/events/${state.currentEvent.id}/raffles/${raffleId}/draw`);
+    const w = r.winner;
+    showModal('🏆 ¡Ganador del sorteo!', `
+    <div style="text-align:center;padding:12px 0">
+      <div style="font-size:52px;margin-bottom:12px;animation:bounce 1s ease infinite">🎉</div>
+      <div style="font-family:var(--syne);font-size:28px;font-weight:800;color:var(--lime);letter-spacing:-.03em;margin-bottom:6px">${w.first_name} ${w.last_name||''}</div>
+      <div style="font-size:13px;color:var(--muted2)">${w.zone_name?`📍 ${w.zone_name} · `:''}Puesto #${w.position} de ${w.pool_size} elegibles</div>
+    </div>`,
+    [{label:'🎊 ¡Siguiente!',cls:'btn-primary',action:()=>{closeModal();renderRaffle(document.getElementById('page-content'));}}]);
+  } catch(e) {
+    toast(e.message,'error');
+    renderRaffle(document.getElementById('page-content'));
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// VENDORS
+// ══════════════════════════════════════════════════════
+async function renderVendors(el) {
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showVendorModal()">＋ Proveedor</button>`;
+  el.innerHTML = loading();
+
+  const [{ vendors }, evVendors] = await Promise.all([
+    api('GET', '/vendors'),
+    state.currentEvent
+      ? api('GET', `/vendors/events/${state.currentEvent.id}/vendors`).catch(()=>({vendors:[]}))
+      : Promise.resolve({vendors:[]})
+  ]);
+
+  // Load vendor budgets for event vendors
+  const vendorBudgets = {};
+  if (state.currentEvent && evVendors.vendors.length) {
+    for (const ev of evVendors.vendors) {
+      try {
+        const r = await api('GET', `/events/${state.currentEvent.id}/vendors/${ev.id}/budget`);
+        vendorBudgets[ev.id] = r;
+      } catch(e) {}
+    }
+  }
+
+  el.innerHTML = `
+  ${state.currentEvent ? `
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-header">
+      <div class="card-title">Proveedores del evento: ${state.currentEvent.name}</div>
+      <button class="btn btn-ghost btn-sm" onclick="showAddEventVendorModal()">＋ Asociar</button>
+    </div>
+    ${!evVendors.vendors.length
+      ? '<div class="empty" style="padding:16px"><div class="empty-sub">Sin proveedores en este evento</div></div>'
+      : `<div class="table-wrap"><table>
+          <thead><tr><th>Proveedor</th><th>Servicio</th><th>Rol</th><th>Presupuesto autorizado</th><th>Gastado</th><th>Código</th><th></th></tr></thead>
+          <tbody>
+            ${evVendors.vendors.map(ev => {
+              const vb = vendorBudgets[ev.id];
+              const authorized = vb?.vendor_budget?.authorized || 0;
+              const spent = vb?.spent || 0;
+              const remaining = authorized - spent;
+              const pct = authorized > 0 ? Math.min(100, Math.round(spent/authorized*100)) : 0;
+              const cur = vb?.vendor_budget?.currency || 'MXN';
+              return `<tr>
+                <td>
+                  <div style="font-weight:500">${ev.name}</div>
+                  ${ev.contact_email ? `<div style="font-size:11px;color:var(--muted)">${ev.contact_email}</div>` : ''}
+                </td>
+                <td><span class="badge badge-blue">${ev.service_type}</span></td>
+                <td style="font-size:12px;color:var(--muted2)">${ev.role||'—'}</td>
+                <td>
+                  ${authorized > 0 ? `
+                    <div style="font-size:13px;font-weight:600">${new Intl.NumberFormat('es-MX',{style:'currency',currency:cur,maximumFractionDigits:0}).format(authorized)}</div>
+                    <div style="margin-top:4px;width:90px"><div class="progress" style="height:4px"><div class="progress-bar" style="width:${pct}%;background:${pct>90?'var(--red)':pct>70?'var(--amber)':'var(--lime)'}"></div></div></div>
+                  ` : '<span style="color:var(--muted);font-size:12px">Sin definir</span>'}
+                </td>
+                <td>
+                  ${spent > 0 ? `<span style="font-size:13px;color:${remaining<0?'var(--red)':'var(--muted2)'}">${new Intl.NumberFormat('es-MX',{style:'currency',currency:cur,maximumFractionDigits:0}).format(spent)}</span>` : '<span style="color:var(--muted);font-size:12px">—</span>'}
+                </td>
+                <td>
+                  <code style="background:var(--bg3);padding:2px 8px;border-radius:4px;font-size:11px;color:var(--lime);cursor:pointer" onclick="copyToClipboard('${ev.access_code}')" title="Copiar código">${ev.access_code||'—'}</code>
+                </td>
+                <td style="white-space:nowrap">
+                  <button class="btn btn-amber btn-sm btn-icon" onclick="showVendorBudgetModal('${ev.id}','${ev.name}',${authorized},'${cur}')" title="Presupuesto">💰</button>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>`}
+  </div>` : ''}
+  <div class="card">
+    <div class="card-header"><div class="card-title">Todos los proveedores</div></div>
+    ${!vendors.length
+      ? '<div class="empty" style="padding:16px"><span class="empty-icon">🛠</span><div class="empty-text">Sin proveedores</div></div>'
+      : `<div class="table-wrap"><table>
+          <thead><tr><th>Nombre</th><th>Servicio</th><th>Contacto</th><th></th></tr></thead>
+          <tbody>
+            ${vendors.map(v => `<tr>
+              <td>
+                <div style="font-weight:500">${v.name}</div>
+                ${v.notes ? `<div style="font-size:11px;color:var(--muted)">${v.notes.slice(0,50)}</div>` : ''}
+              </td>
+              <td><span class="badge badge-blue">${v.service_type}</span></td>
+              <td>
+                <div style="font-size:12px">${v.contact_name||''}</div>
+                <div style="font-size:11px;color:var(--muted)">${v.contact_email||''}</div>
+                ${v.contact_phone ? `<div style="font-size:11px;color:var(--muted)">${v.contact_phone}</div>` : ''}
+              </td>
+              <td>
+                <button class="btn btn-ghost btn-sm btn-icon" onclick="showVendorModal(${JSON.stringify(v).replace(/"/g,'&quot;')})" title="Editar">✏</button>
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>`}
+  </div>`;
+}
+
+function showVendorBudgetModal(evid, vendorName, currentAmount, currency) {
+  showModal(`💰 Presupuesto: ${vendorName}`, `
+  <div class="alert alert-info" style="margin-bottom:14px">Define el monto máximo autorizado para este proveedor en el evento.</div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Monto autorizado</label>
+      <input type="number" class="form-control" id="vb-amount" value="${currentAmount||''}" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group"><label class="form-label">Moneda</label>
+      <select class="form-control" id="vb-currency">
+        ${['MXN','USD','EUR','COP','ARS'].map(c=>`<option value="${c}" ${(currency||'MXN')===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="form-group"><label class="form-label">Notas de aprobación</label>
+    <textarea class="form-control" id="vb-notes" placeholder="Aprobado en reunión del…" style="min-height:60px"></textarea>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Guardar presupuesto',cls:'btn-primary',action:async()=>{
+    const amount = parseFloat(v('vb-amount'));
+    if (isNaN(amount)||amount<0) return toast('Ingresa un monto válido','error');
+    try{
+      await api('PUT',`/events/${state.currentEvent.id}/vendors/${evid}/budget`,{authorized:amount,currency:vs('vb-currency'),notes:v('vb-notes')||null});
+      toast('Presupuesto guardado'); closeModal();
+      renderVendors(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+function showVendorModal(vendor = null) {
+  const serviceTypes = ['catering','photography','music','decoration','av','security','transport','flowers','furniture','other'];
+  showModal(vendor?'Editar proveedor':'Nuevo proveedor', `
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="vf-name" value="${vendor?.name||''}" placeholder="Catering Deluxe"></div>
+    <div class="form-group"><label class="form-label req">Tipo</label><select class="form-control" id="vf-type">${serviceTypes.map(t=>`<option value="${t}" ${vendor?.service_type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Nombre contacto</label><input class="form-control" id="vf-cn" value="${vendor?.contact_name||''}" placeholder="María García"></div>
+    <div class="form-group"><label class="form-label">Email contacto</label><input type="email" class="form-control" id="vf-ce" value="${vendor?.contact_email||''}" placeholder="maria@email.com"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="vf-cp" value="${vendor?.contact_phone||''}" placeholder="+52 55 1234 5678"></div>
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="vf-notes" placeholder="Notas internas…">${vendor?.notes||''}</textarea></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:vendor?'Guardar':'Crear',cls:'btn-primary',action:async()=>{
+    const body={name:v('vf-name'),service_type:vs('vf-type'),contact_name:v('vf-cn')||null,contact_email:v('vf-ce')||null,contact_phone:v('vf-cp')||null,notes:v('vf-notes')||null};
+    if(!body.name||!body.service_type) return toast('Nombre y tipo requeridos','error');
+    try{
+      if(vendor) await api('PUT',`/vendors/${vendor.id}`,body);
+      else await api('POST','/vendors',body);
+      toast('Proveedor guardado');closeModal();renderVendors(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function showAddEventVendorModal() {
+  const { vendors } = await api('GET', '/vendors').catch(()=>({vendors:[]}));
+  showModal('Asociar proveedor al evento', `
+  <div class="form-group"><label class="form-label req">Proveedor</label><select class="form-control" id="evf-vid"><option value="">Seleccionar…</option>${vendors.map(v=>`<option value="${v.id}">${v.name} (${v.service_type})</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label">Rol en el evento</label><input class="form-control" id="evf-role" placeholder="Chef principal, Fotógrafo oficial…"></div>
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="evf-notes" placeholder="Instrucciones especiales…" style="min-height:60px"></textarea></div>
+  <div class="alert alert-info">Se generará un <strong>código de acceso</strong> único para este proveedor.</div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Asociar',cls:'btn-primary',action:async()=>{
+    const vid=vs('evf-vid');
+    if(!vid) return toast('Selecciona un proveedor','error');
+    try{
+      const r=await api('POST',`/vendors/events/${state.currentEvent.id}/vendors`,{vendor_id:vid,role:v('evf-role')||null,notes:v('evf-notes')||null});
+      toast(`Proveedor asociado · Código: ${r.access_code}`,'info');closeModal();renderVendors(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+// ══════════════════════════════════════════════════════
+// SCHEDULE
+// ══════════════════════════════════════════════════════
+async function renderSchedule(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showScheduleModal()">＋ Ítem</button>`;
+  const { schedule } = await api('GET', `/events/${state.currentEvent.id}/schedule`);
+  if (!schedule.length) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">📅</span><div class="empty-text">Agenda vacía</div><div class="empty-sub">Agrega los actos y momentos del evento</div><br><button class="btn btn-primary" onclick="showScheduleModal()">＋ Agregar</button></div>`;
+    return;
+  }
+  const icons = {act:'🎭',break:'☕',ceremony:'💍',speech:'🎤',raffle:'🎲',meal:'🍽',custom:'📌'};
+  el.innerHTML = `<div style="max-width:640px">
+    ${schedule.map((s,i)=>`
+    <div style="display:flex;gap:12px;position:relative;${i<schedule.length-1?'margin-bottom:0':'margin-bottom:14px'}">
+      ${i<schedule.length-1?`<div style="position:absolute;left:13px;top:30px;bottom:0;width:1px;background:var(--border)"></div>`:''}
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">${icons[s.type]||'•'}</div>
+      <div style="flex:1;padding-bottom:18px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+          <div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:1px">${s.title} ${!s.is_public?'<span class="badge badge-muted">Privado</span>':''}</div>
+            <div style="font-size:11px;color:var(--lime);font-weight:500">${fmtTime(s.starts_at)}${s.ends_at?` — ${fmtTime(s.ends_at)}`:''}</div>
+            ${s.description?`<div style="font-size:12px;color:var(--muted2);margin-top:3px">${s.description}</div>`:''}
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0">
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="showScheduleModal(${JSON.stringify(s).replace(/"/g,'&quot;')})">✏</button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="deleteScheduleItem('${s.id}')">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function showScheduleModal(item = null) {
+  const defStart = item?.starts_at?.slice(0,16) || state.currentEvent?.starts_at?.slice(0,16) || '';
+  showModal(item?'Editar ítem':'Nuevo ítem de agenda', `
+  <div class="form-group"><label class="form-label req">Título</label><input class="form-control" id="sf-title" value="${item?.title||''}" placeholder="Ceremonia, Cena, Rifa…"></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="sf-type">${['act:Acto','ceremony:Ceremonia','speech:Discurso','meal:Comida','raffle:Rifa','break:Descanso','custom:Personalizado'].map(x=>{const[v,l]=x.split(':');return`<option value="${v}" ${item?.type===v?'selected':''}>${l}</option>`;}).join('')}</select></div>
+    <div></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Hora inicio</label><input type="datetime-local" class="form-control" id="sf-start" value="${defStart}"></div>
+    <div class="form-group"><label class="form-label">Hora fin</label><input type="datetime-local" class="form-control" id="sf-end" value="${item?.ends_at?.slice(0,16)||''}"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="sf-desc" placeholder="Descripción o instrucciones…" style="min-height:60px">${item?.description||''}</textarea></div>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input type="checkbox" id="sf-pub" ${item?.is_public!==0?'checked':''}> Visible para invitados</label>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:item?'Guardar':'Agregar',cls:'btn-primary',action:async()=>{
+    const body={title:v('sf-title'),type:vs('sf-type'),starts_at:v('sf-start'),ends_at:v('sf-end')||null,description:v('sf-desc')||null,is_public:vc('sf-pub')};
+    if(!body.title||!body.starts_at) return toast('Título y hora inicio requeridos','error');
+    try{
+      if(item) await api('PUT',`/events/${state.currentEvent.id}/schedule/${item.id}`,body);
+      else await api('POST',`/events/${state.currentEvent.id}/schedule`,body);
+      toast('Guardado');closeModal();renderSchedule(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function deleteScheduleItem(id) {
+  if (!confirm('¿Eliminar este ítem?')) return;
+  try{await api('DELETE',`/events/${state.currentEvent.id}/schedule/${id}`);toast('Eliminado');renderSchedule(document.getElementById('page-content'));}
+  catch(e){toast(e.message,'error');}
+}
+
+// ══════════════════════════════════════════════════════
+// STREAMING
+// ══════════════════════════════════════════════════════
+async function renderStreaming(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const { streaming } = await api('GET', `/events/${state.currentEvent.id}/streaming`);
+  const s = streaming;
+  el.innerHTML = `<div style="max-width:600px">
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-header"><div class="card-title">📡 Configuración de Streaming</div>${s?.is_live?'<span class="badge badge-lime">🔴 EN VIVO</span>':''}</div>
+    <div class="form-group"><label class="form-label">Plataforma</label><select class="form-control" id="str-prov">${['youtube:YouTube Live','vimeo:Vimeo','custom:URL personalizada'].map(x=>{const[v,l]=x.split(':');return`<option value="${v}" ${s?.provider===v?'selected':''}>${l}</option>`;}).join('')}</select></div>
+    <div class="form-group"><label class="form-label">ID del stream (YouTube: ID del video)</label><input class="form-control" id="str-id" value="${s?.stream_id||''}" placeholder="dQw4w9WgXcQ"><div class="form-hint">Para YouTube: el código al final de youtube.com/watch?v=<strong>ESTE_ID</strong></div></div>
+    <div class="form-group"><label class="form-label">URL de embed personalizada</label><input class="form-control" id="str-url" value="${s?.embed_url||''}" placeholder="https://www.youtube.com/embed/…"></div>
+    <div class="form-group"><label class="form-label">URL de grabación (post-evento)</label><input class="form-control" id="str-rec" value="${s?.recording_url||''}" placeholder="https://…"></div>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:14px"><input type="checkbox" id="str-live" ${s?.is_live?'checked':''}> Streaming activo ahora</label>
+    <button class="btn btn-primary" onclick="saveStreaming()">Guardar configuración</button>
+  </div>
+  ${(s?.embed_url||s?.stream_id)?`
+  <div class="card">
+    <div class="card-header"><div class="card-title">Vista previa</div></div>
+    <div style="aspect-ratio:16/9;background:var(--bg3);border-radius:8px;overflow:hidden">
+      <iframe src="${s?.embed_url||(s?.provider==='youtube'?`https://www.youtube.com/embed/${s?.stream_id}?autoplay=0`:'')||''}" width="100%" height="100%" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+    </div>
+  </div>`:''}
+  </div>`;
+}
+
+async function saveStreaming() {
+  const body={provider:vs('str-prov'),stream_id:v('str-id')||null,embed_url:v('str-url')||null,recording_url:v('str-rec')||null,is_live:vc('str-live')};
+  try{await api('PUT',`/events/${state.currentEvent.id}/streaming`,body);toast('Streaming guardado');renderStreaming(document.getElementById('page-content'));}
+  catch(e){toast(e.message,'error');}
+}
+
+// ══════════════════════════════════════════════════════
+// TEAM
+// ══════════════════════════════════════════════════════
+async function renderTeam(el) {
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showTeamModal()">＋ Usuario</button>`;
+  const { users } = await api('GET', '/auth/users');
+  el.innerHTML = `<div class="card" style="max-width:680px">
+    <div class="card-header"><div class="card-title">Usuarios del equipo</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th></tr></thead>
+      <tbody>${users.map(u=>`<tr>
+        <td><div style="font-weight:500">${u.name}</div></td>
+        <td style="font-size:12px;color:var(--muted2)">${u.email}</td>
+        <td><span class="badge ${u.role==='admin'?'badge-amber':u.role==='organizer'?'badge-blue':'badge-muted'}">${u.role}</span></td>
+        <td><span class="badge ${u.is_active?'badge-green':'badge-red'}">${u.is_active?'Activo':'Inactivo'}</span></td>
+      </tr>`).join('')}
+      </tbody></table></div>
+  </div>`;
+}
+
+function showTeamModal() {
+  showModal('Agregar usuario', `
+  <div class="form-group"><label class="form-label req">Nombre completo</label><input class="form-control" id="tf-name" placeholder="Ana García"></div>
+  <div class="form-group"><label class="form-label req">Email</label><input type="email" class="form-control" id="tf-email" placeholder="ana@empresa.com"></div>
+  <div class="form-group"><label class="form-label req">Contraseña</label><input type="password" class="form-control" id="tf-pass" placeholder="Mínimo 8 caracteres"></div>
+  <div class="form-group"><label class="form-label">Rol</label><select class="form-control" id="tf-role"><option value="staff">Staff (scanner)</option><option value="organizer">Organizador</option><option value="admin">Admin</option></select></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Crear usuario',cls:'btn-primary',action:async()=>{
+    const body={name:v('tf-name'),email:v('tf-email'),password:v('tf-pass'),role:vs('tf-role')};
+    if(!body.name||!body.email||!body.password) return toast('Completa todos los campos','error');
+    if(body.password.length<8) return toast('Mínimo 8 caracteres','error');
+    try{await api('POST','/auth/users',body);toast('Usuario creado');closeModal();renderTeam(document.getElementById('page-content'));}
+    catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+// ══════════════════════════════════════════════════════
+// AUTH PAGES
+// ══════════════════════════════════════════════════════
+function renderLogin() {
+  return `<div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
+    <div class="auth-sub">Inicia sesión en tu cuenta</div>
+    <div id="auth-err"></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="login-email" value="admin@demo.com" autocomplete="email"></div>
+    <div class="form-group"><label class="form-label">Contraseña</label><input type="password" class="form-control" id="login-pass" value="demo1234" autocomplete="current-password"></div>
+    <button class="btn btn-primary" style="width:100%;padding:10px;font-size:14px;margin-top:4px" id="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="auth-footer">¿No tienes cuenta? <a onclick="navigate('register')">Crear organización</a></div>
+    <div style="margin-top:14px;padding:9px 12px;background:var(--bg3);border-radius:7px;font-size:11px;color:var(--muted)">Demo: admin@demo.com / demo1234</div>
+  </div></div>`;
+}
+
+function renderRegister() {
+  return `<div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
+    <div class="auth-sub">Crea tu organización</div>
+    <div id="auth-err"></div>
+    <div class="form-group"><label class="form-label req">Nombre de la organización</label><input class="form-control" id="reg-org" placeholder="Mi empresa de eventos"></div>
+    <div class="form-group"><label class="form-label req">Tu nombre</label><input class="form-control" id="reg-name" placeholder="Juan García"></div>
+    <div class="form-group"><label class="form-label req">Email</label><input type="email" class="form-control" id="reg-email" placeholder="juan@empresa.com"></div>
+    <div class="form-group"><label class="form-label req">Contraseña</label><input type="password" class="form-control" id="reg-pass" placeholder="Mínimo 8 caracteres"></div>
+    <button class="btn btn-primary" style="width:100%;padding:10px;font-size:14px;margin-top:4px" onclick="doRegister()">Crear cuenta</button>
+    <div class="auth-footer">¿Ya tienes cuenta? <a onclick="navigate('login')">Iniciar sesión</a></div>
+  </div></div>`;
+}
+
+function attachAuthHandlers() {
+  document.getElementById('login-pass')?.addEventListener('keypress', e => { if(e.key==='Enter') doLogin(); });
+  document.getElementById('login-email')?.addEventListener('keypress', e => { if(e.key==='Enter') doLogin(); });
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email')?.value?.trim();
+  const password = document.getElementById('login-pass')?.value;
+  const btn = document.getElementById('login-btn');
+  if (btn) { btn.disabled=true; btn.innerHTML='<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0 auto"></div>'; }
+  try {
+    const r = await api('POST', '/auth/login', { email, password });
+    saveAuth(r.token, r.user);
+    navigate('events');
+  } catch(e) {
+    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    if (btn) { btn.disabled=false; btn.innerHTML='Entrar'; }
+  }
+}
+
+async function doRegister() {
+  const body = { org_name: document.getElementById('reg-org')?.value?.trim(), name: document.getElementById('reg-name')?.value?.trim(), email: document.getElementById('reg-email')?.value?.trim(), password: document.getElementById('reg-pass')?.value };
+  if (!body.org_name||!body.name||!body.email||!body.password) return document.getElementById('auth-err').innerHTML='<div class="alert alert-error">✕ Completa todos los campos</div>';
+  try {
+    const r = await api('POST', '/auth/register', body);
+    saveAuth(r.token, r.user);
+    navigate('events');
+  } catch(e) {
+    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+if (initAuth()) {
+  // Re-verify token is still valid
+  api('GET', '/auth/me').then(r => {
+    state.user = r.user; state.tenant = r.user.tenant;
+    localStorage.setItem('ev_user', JSON.stringify(r.user));
+    navigate('events');
+  }).catch(() => {
+    logout();
+  });
+} else {
+  navigate('login');
+}
+
+// ── PHOTOS ──────────────────────────────────────────────────
+async function renderPhotos(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `
+    <a href="/galeria.html?e=${state.currentEvent.id}" target="_blank" class="btn btn-ghost btn-sm">👁 Ver galería pública</a>
+    <button class="btn btn-secondary btn-sm" onclick="showGallerySettings()">⚙ Configurar</button>
+    <button class="btn btn-primary" onclick="document.getElementById('photo-upload-input').click()">＋ Subir fotos</button>
+    <input type="file" id="photo-upload-input" accept="image/*" multiple style="display:none" onchange="handlePhotoUpload(event)">`;
+
+  el.innerHTML = loading();
+
+  try {
+    const [{ photos, total }, statsData] = await Promise.all([
+      api('GET', `/events/${state.currentEvent.id}/photos`),
+      api('GET', `/events/${state.currentEvent.id}/photos/stats`).catch(() => ({ total_photos: 0, total_downloads: 0, top_photos: [] }))
+    ]);
+
+    const regUrl = `${location.origin}/galeria.html?e=${state.currentEvent.id}`;
+
+    el.innerHTML = `
+    <!-- Stats -->
+    <div class="stats-grid" style="margin-bottom:16px">
+      <div class="stat-card"><div class="stat-val" style="color:var(--white)">${statsData.total_photos||0}</div><div class="stat-label">Fotos subidas</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green)">${statsData.total_downloads||0}</div><div class="stat-label">Descargas totales</div></div>
+    </div>
+
+    <!-- Gallery link -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-title">🔗 Enlace de galería pública</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input class="form-control" value="${regUrl}" readonly style="flex:1;font-size:12px;font-family:monospace;min-width:180px">
+        <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('${regUrl}')">Copiar</button>
+        <a href="${regUrl}" target="_blank" class="btn btn-secondary btn-sm">Abrir →</a>
+      </div>
+      <div class="form-hint" style="margin-top:6px">Los invitados necesitan su QR para ver y descargar las fotos</div>
+    </div>
+
+    <!-- Upload drop zone -->
+    <div id="upload-zone" class="card" style="margin-bottom:16px;border:2px dashed var(--border2);border-radius:11px;padding:32px;text-align:center;transition:all .2s;cursor:pointer" 
+         onclick="document.getElementById('photo-upload-input').click()"
+         ondragover="event.preventDefault();this.style.borderColor='var(--lime)';this.style.background='var(--lime-dim)'"
+         ondragleave="this.style.borderColor='var(--border2)';this.style.background=''"
+         ondrop="event.preventDefault();this.style.borderColor='var(--border2)';this.style.background='';handleDropUpload(event)">
+      <div style="font-size:28px;margin-bottom:8px">📸</div>
+      <div style="font-weight:500;margin-bottom:4px">Arrastra fotos aquí o haz clic para seleccionar</div>
+      <div style="font-size:12px;color:var(--muted)">JPG, PNG, WEBP · Múltiples archivos · Máx 20MB c/u</div>
+      <div id="upload-progress" style="display:none;margin-top:16px">
+        <div class="progress"><div class="progress-bar" id="upload-progress-bar" style="width:0%"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px" id="upload-progress-text">Subiendo…</div>
+      </div>
+    </div>
+
+    <!-- Photos grid -->
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center">
+        <span>${total} foto${total!==1?'s':''} en la galería</span>
+        ${photos.length > 0 ? `<button class="btn btn-danger btn-sm" onclick="deleteAllPhotos()">Eliminar todas</button>` : ''}
+      </div>
+      ${photos.length === 0 ? `
+        <div class="empty" style="padding:40px">
+          <span class="empty-icon">📷</span>
+          <div class="empty-text">Sin fotos aún</div>
+          <div class="empty-sub">Sube las fotos del evento para que los invitados las descarguen</div>
+        </div>` : `
+        <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px" id="photos-admin-grid">
+          ${photos.map((p, i) => `
+          <div style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg3);aspect-ratio:1" id="photo-item-${p.id}">
+            ${p.thumb_data
+              ? `<img src="${p.thumb_data}" alt="${p.caption||''}" style="width:100%;height:100%;object-fit:cover">`
+              : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>`}
+            <!-- Overlay -->
+            <div style="position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px" 
+                 onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='0'">
+              <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editPhotoCaption('${p.id}','${(p.caption||'').replace(/'/g,"\\'")}')">✏ Caption</button>
+              <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePhoto('${p.id}')">✕ Eliminar</button>
+            </div>
+            <!-- Visibility badge -->
+            <span style="position:absolute;top:6px;left:6px;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;${p.is_public?'background:rgba(16,185,129,.8);color:white':'background:rgba(239,68,68,.8);color:white'}">${p.is_public?'Visible':'Oculta'}</span>
+            <!-- Number -->
+            <span style="position:absolute;bottom:6px;right:6px;padding:2px 6px;border-radius:4px;font-size:9px;background:rgba(0,0,0,.6);color:white">${i+1}</span>
+          </div>`).join('')}
+        </div>`}
+    </div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+  }
+}
+
+async function handlePhotoUpload(event) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  await uploadPhotos(files);
+  event.target.value = '';
+}
+
+async function handleDropUpload(event) {
+  const files = Array.from(event.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  await uploadPhotos(files);
+}
+
+async function uploadPhotos(files) {
+  if (!state.currentEvent) return;
+  const progressEl = document.getElementById('upload-progress');
+  const barEl = document.getElementById('upload-progress-bar');
+  const textEl = document.getElementById('upload-progress-text');
+
+  if (progressEl) progressEl.style.display = 'block';
+
+  // Upload in batches of 5
+  const batchSize = 5;
+  let uploaded = 0;
+  for (let i = 0; i < files.length; i += batchSize) {
+    const batch = files.slice(i, Math.min(i + batchSize, files.length));
+    const fd = new FormData();
+    batch.forEach(f => fd.append('photos', f));
+
+    try {
+      await api('POST', `/events/${state.currentEvent.id}/photos`, fd);
+      uploaded += batch.length;
+      const pct = Math.round(uploaded / files.length * 100);
+      if (barEl) barEl.style.width = pct + '%';
+      if (textEl) textEl.textContent = `${uploaded} de ${files.length} fotos subidas…`;
+    } catch(e) {
+      toast(`Error subiendo batch: ${e.message}`, 'error');
+    }
+  }
+
+  toast(`✓ ${uploaded} foto${uploaded!==1?'s':''} subida${uploaded!==1?'s':''}`, 'success');
+  await renderPhotos(document.getElementById('page-content'));
+}
+
+async function deletePhoto(photoId) {
+  if (!confirm('¿Eliminar esta foto?')) return;
+  try {
+    await api('DELETE', `/events/${state.currentEvent.id}/photos/${photoId}`);
+    document.getElementById(`photo-item-${photoId}`)?.remove();
+    toast('Foto eliminada');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function deleteAllPhotos() {
+  if (!confirm(`¿Eliminar TODAS las fotos del evento "${state.currentEvent.name}"? Esta acción no se puede deshacer.`)) return;
+  try {
+    const { photos } = await api('GET', `/events/${state.currentEvent.id}/photos`);
+    for (const p of photos) {
+      await api('DELETE', `/events/${state.currentEvent.id}/photos/${p.id}`);
+    }
+    toast(`${photos.length} fotos eliminadas`);
+    renderPhotos(document.getElementById('page-content'));
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function editPhotoCaption(photoId, currentCaption) {
+  showModal('Editar caption', `
+  <div class="form-group"><label class="form-label">Texto descriptivo de la foto</label>
+    <input class="form-control" id="caption-input" value="${currentCaption}" placeholder="Descripción de la foto…"></div>
+  <div class="form-group" style="margin-top:4px">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+      <input type="checkbox" id="caption-visible" checked> Visible en la galería pública
+    </label>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Guardar',cls:'btn-primary',action:async()=>{
+    try {
+      await api('PUT',`/events/${state.currentEvent.id}/photos/${photoId}`,{caption:v('caption-input'),is_public:vc('caption-visible')});
+      toast('Caption actualizado'); closeModal();
+      renderPhotos(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+   }}]);
+}
+
+function showGallerySettings() {
+  showModal('Configurar galería', `
+  <div class="form-group"><label class="form-label">Título de la galería</label>
+    <input class="form-control" id="gs-title" placeholder="${state.currentEvent?.name} — Fotos"></div>
+  <div class="form-group"><label class="form-label">Descripción</label>
+    <textarea class="form-control" id="gs-desc" placeholder="Descripción para los invitados…" style="min-height:64px"></textarea></div>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:12px">
+    <input type="checkbox" id="gs-landing" checked> Mostrar en la landing pública
+  </label>
+  <div class="form-group"><label class="form-label">Color principal del evento</label>
+    <input type="color" class="form-control" id="gs-color" value="#c9a84c" style="height:36px;padding:2px"></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Guardar',cls:'btn-primary',action:async()=>{
+    try{
+      await api('PUT',`/events/${state.currentEvent.id}/gallery-settings`,{gallery_title:v('gs-title')||null,gallery_desc:v('gs-desc')||null,show_on_landing:vc('gs-landing'),primary_color:vs('gs-color')});
+      toast('Galería configurada'); closeModal();
+    }catch(e){toast(e.message,'error');}
+   }}]);
+}
+// ══════════════════════════════════════════════════════
+// BUDGET & EXPENSES MODULE
+// ══════════════════════════════════════════════════════
+
+function fmtMoney(amount, currency = 'MXN') {
+  return new Intl.NumberFormat('es-MX', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount || 0);
+}
+
+async function renderBudget(el) {
+  if (!state.currentEvent) { el.innerHTML = noEvent(); return; }
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.innerHTML = `
+    <button class="btn btn-ghost btn-sm" onclick="showCategoryModal()">＋ Categoría</button>
+    <button class="btn btn-ghost btn-sm" onclick="showBudgetModal()">⚙ Presupuesto total</button>
+    <button class="btn btn-primary" onclick="showExpenseModal()">＋ Gasto</button>`;
+
+  el.innerHTML = loading();
+  try {
+    const { expenses, summary } = await api('GET', `/events/${state.currentEvent.id}/expenses`);
+    renderBudgetPage(el, summary, expenses);
+  } catch(e) { el.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`; }
+}
+
+function renderBudgetPage(el, s, expenses) {
+  const cur = s.currency || 'MXN';
+  const pct = Math.min(100, s.pct_used || 0);
+  const overBudget = s.total_spent > s.total_budget && s.total_budget > 0;
+
+  el.innerHTML = `
+  <!-- Summary cards -->
+  <div class="stats-grid" style="margin-bottom:16px">
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--white);font-size:22px">${fmtMoney(s.total_budget, cur)}</div>
+      <div class="stat-label">Presupuesto total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:${overBudget?'var(--red)':'var(--amber)'}; font-size:22px">${fmtMoney(s.total_spent, cur)}</div>
+      <div class="stat-label">Total comprometido</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--green);font-size:22px">${fmtMoney(s.total_paid, cur)}</div>
+      <div class="stat-label">Pagado</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:${s.remaining<0?'var(--red)':'var(--lime)'}; font-size:22px">${fmtMoney(s.remaining, cur)}</div>
+      <div class="stat-label">${s.remaining < 0 ? '⚠ Excedido' : 'Disponible'}</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  ${s.total_budget > 0 ? `
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
+      <span>Uso del presupuesto</span>
+      <span style="font-weight:600;color:${overBudget?'var(--red)':'var(--white)'}">${pct}% ${overBudget?'⚠ Excedido':''}</span>
+    </div>
+    <div class="progress" style="height:10px"><div class="progress-bar" style="width:${pct}%;background:${overBudget?'var(--red)':pct>80?'var(--amber)':'var(--lime)'}"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted)">
+      <span>${fmtMoney(s.total_spent,cur)} comprometido</span>
+      <span>${fmtMoney(s.total_budget,cur)} total</span>
+    </div>
+  </div>` : `
+  <div class="alert alert-info" style="margin-bottom:16px">ℹ Sin presupuesto configurado. <button class="btn btn-ghost btn-sm" onclick="showBudgetModal()" style="margin-left:8px">Configurar presupuesto →</button></div>`}
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- Categories -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Categorías</div>
+        <button class="btn btn-ghost btn-sm" onclick="showCategoryModal()">＋</button>
+      </div>
+      ${!s.categories.length ? '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px 0">Sin categorías</div>' :
+        s.categories.map(c => {
+          const catPct = c.allocated > 0 ? Math.min(100, Math.round(c.spent/c.allocated*100)) : 0;
+          return `
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span class="color-dot" style="background:${c.color_hex};width:10px;height:10px;flex-shrink:0"></span>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</span>
+                <span style="color:var(--muted);white-space:nowrap;margin-left:6px">${fmtMoney(c.spent,cur)} / ${fmtMoney(c.allocated,cur)}</span>
+              </div>
+              ${c.allocated > 0 ? `<div class="progress" style="height:4px"><div class="progress-bar" style="width:${catPct}%;background:${c.color_hex}"></div></div>` : ''}
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="showCategoryModal(${JSON.stringify(c).replace(/"/g,'&quot;')})">✏</button>
+          </div>`;
+        }).join('')}
+    </div>
+
+    <!-- Status summary -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Por estado</div></div>
+      ${[
+        ['pending','Pendientes','var(--amber)',expenses.filter(e=>e.status==='pending').reduce((a,e)=>a+e.amount,0)],
+        ['approved','Aprobados','var(--blue)',expenses.filter(e=>e.status==='approved').reduce((a,e)=>a+e.amount,0)],
+        ['paid','Pagados','var(--green)',expenses.filter(e=>e.status==='paid').reduce((a,e)=>a+e.amount,0)],
+        ['cancelled','Cancelados','var(--muted)',expenses.filter(e=>e.status==='cancelled').reduce((a,e)=>a+e.amount,0)],
+      ].map(([st,label,color,total]) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:7px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
+            <span style="font-size:13px">${label}</span>
+            <span class="badge badge-muted" style="font-size:10px">${expenses.filter(e=>e.status===st).length}</span>
+          </div>
+          <span style="font-size:13px;font-weight:600;color:${color}">${fmtMoney(total,cur)}</span>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- Expenses table -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center">
+      <span>${expenses.length} gasto${expenses.length!==1?'s':''}</span>
+      <div style="display:flex;gap:8px">
+        <select class="form-control" id="exp-filter-status" style="height:28px;font-size:11px;padding:3px 8px;max-width:120px" onchange="filterExpenses()">
+          <option value="">Todos</option>
+          <option value="pending">Pendientes</option>
+          <option value="approved">Aprobados</option>
+          <option value="paid">Pagados</option>
+          <option value="cancelled">Cancelados</option>
+        </select>
+      </div>
+    </div>
+    ${!expenses.length ? `<div class="empty" style="padding:32px"><span class="empty-icon">💸</span><div class="empty-text">Sin gastos registrados</div></div>` :
+      `<div class="table-wrap" id="expenses-table-wrap"><table>
+        <thead><tr><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Monto</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+        <tbody id="expenses-tbody">
+          ${renderExpensesRows(expenses, cur)}
+        </tbody>
+      </table></div>`}
+  </div>`;
+
+  // Store for filter
+  window._allExpenses = expenses;
+  window._expCurrency = cur;
+}
+
+function renderExpensesRows(expenses, cur) {
+  const statusMap = {
+    pending: ['badge-amber','Pendiente'],
+    approved: ['badge-blue','Aprobado'],
+    paid: ['badge-green','Pagado'],
+    cancelled: ['badge-muted','Cancelado'],
+  };
+  return expenses.map(e => {
+    const [sc, sl] = statusMap[e.status] || ['badge-muted', e.status];
+    return `<tr>
+      <td>
+        <div style="font-weight:500;font-size:13px">${e.description}</div>
+        ${e.notes ? `<div style="font-size:11px;color:var(--muted)">${e.notes.slice(0,60)}</div>` : ''}
+      </td>
+      <td style="font-size:12px;color:var(--muted2)">${e.vendor_name||'—'}</td>
+      <td>${e.category_name ? `<span style="display:inline-flex;align-items:center;gap:4px"><span class="color-dot" style="background:${e.category_color||'#6366f1'}"></span><span style="font-size:12px">${e.category_name}</span></span>` : '—'}</td>
+      <td style="font-weight:600;white-space:nowrap">${fmtMoney(e.amount, cur)}</td>
+      <td><span class="badge ${sc}">${sl}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${e.expense_date ? new Date(e.expense_date).toLocaleDateString('es',{day:'numeric',month:'short'}) : '—'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="quickStatus('${e.id}')" title="Cambiar estado">⚡</button>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="showExpenseModal(${JSON.stringify(e).replace(/"/g,'&quot;')})" title="Editar">✏</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteExpense('${e.id}')" title="Eliminar">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterExpenses() {
+  const status = document.getElementById('exp-filter-status')?.value;
+  const tbody = document.getElementById('expenses-tbody');
+  if (!tbody || !window._allExpenses) return;
+  const filtered = status ? window._allExpenses.filter(e => e.status === status) : window._allExpenses;
+  tbody.innerHTML = renderExpensesRows(filtered, window._expCurrency || 'MXN');
+}
+
+function showBudgetModal() {
+  showModal('Configurar presupuesto total', `
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Presupuesto total</label><input type="number" class="form-control" id="bgt-total" placeholder="0.00" step="0.01" min="0"></div>
+    <div class="form-group"><label class="form-label">Moneda</label>
+      <select class="form-control" id="bgt-currency">
+        <option value="MXN">MXN — Peso mexicano</option>
+        <option value="USD">USD — Dólar</option>
+        <option value="EUR">EUR — Euro</option>
+        <option value="COP">COP — Peso colombiano</option>
+        <option value="ARS">ARS — Peso argentino</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="bgt-notes" placeholder="Detalles del presupuesto…" style="min-height:60px"></textarea></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Guardar',cls:'btn-primary',action:async()=>{
+    const total = parseFloat(v('bgt-total'));
+    if (isNaN(total)||total<0) return toast('Ingresa un monto válido','error');
+    try{
+      await api('PUT',`/events/${state.currentEvent.id}/budget`,{total_budget:total,currency:vs('bgt-currency'),notes:v('bgt-notes')||null});
+      toast('Presupuesto guardado'); closeModal(); renderBudget(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+function showCategoryModal(cat = null) {
+  const colors = ['#b8ff35','#3b82f6','#a78bfa','#f59e0b','#ef4444','#10b981','#ec4899','#06b6d4','#f97316'];
+  showModal(cat?'Editar categoría':'Nueva categoría de gasto', `
+  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="cf-name" value="${cat?.name||''}" placeholder="Catering, Decoración, Música…"></div>
+  <div class="form-group"><label class="form-label">Monto asignado</label><input type="number" class="form-control" id="cf-alloc" value="${cat?.allocated||''}" placeholder="0.00" step="0.01" min="0"></div>
+  <div class="form-group"><label class="form-label">Color</label>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      ${colors.map(c=>`<span onclick="document.getElementById('cf-color').value='${c}';document.querySelectorAll('.cpick2').forEach(e=>e.style.outline='none');this.style.outline='2px solid white';this.style.outlineOffset='2px'" class="cpick2" style="width:24px;height:24px;border-radius:50%;background:${c};cursor:pointer;${(cat?.color_hex||'#b8ff35')===c?'outline:2px solid white;outline-offset:2px':''}"></span>`).join('')}
+      <input type="color" class="form-control" id="cf-color" value="${cat?.color_hex||'#6366f1'}" style="width:34px;height:24px;padding:1px;border-radius:4px">
+    </div>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:cat?'Guardar':'Crear',cls:'btn-primary',action:async()=>{
+    const body={name:v('cf-name'),allocated:parseFloat(v('cf-alloc'))||0,color_hex:vs('cf-color')};
+    if(!body.name) return toast('El nombre es requerido','error');
+    try{
+      if(cat) await api('PUT',`/events/${state.currentEvent.id}/budget/categories/${cat.id}`,body);
+      else await api('POST',`/events/${state.currentEvent.id}/budget/categories`,body);
+      toast('Categoría guardada'); closeModal(); renderBudget(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function showExpenseModal(exp = null) {
+  const [{ summary }, vendorsData] = await Promise.all([
+    api('GET', `/events/${state.currentEvent.id}/budget`).catch(()=>({summary:{categories:[]}})),
+    api('GET', '/vendors').catch(()=>({vendors:[]}))
+  ]);
+  const cats = summary.categories || [];
+  const vends = vendorsData.vendors || [];
+
+  showModal(exp?'Editar gasto':'Nuevo gasto', `
+  <div class="form-group"><label class="form-label req">Descripción</label><input class="form-control" id="ef-desc" value="${exp?.description||''}" placeholder="Pago a proveedor, compra de materiales…"></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label req">Monto</label><input type="number" class="form-control" id="ef-amount" value="${exp?.amount||''}" placeholder="0.00" step="0.01" min="0"></div>
+    <div class="form-group"><label class="form-label">Moneda</label>
+      <select class="form-control" id="ef-currency">
+        ${['MXN','USD','EUR','COP','ARS'].map(c=>`<option value="${c}" ${exp?.currency===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Categoría</label>
+      <select class="form-control" id="ef-cat">
+        <option value="">Sin categoría</option>
+        ${cats.map(c=>`<option value="${c.id}" ${exp?.category_id===c.id?'selected':''}>${c.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Proveedor</label>
+      <select class="form-control" id="ef-vendor">
+        <option value="">Sin proveedor</option>
+        ${vends.map(v=>`<option value="${v.id}" ${exp?.vendor_id===v.id?'selected':''}>${v.name}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Estado</label>
+      <select class="form-control" id="ef-status">
+        ${[['pending','Pendiente'],['approved','Aprobado'],['paid','Pagado'],['cancelled','Cancelado']].map(([v,l])=>`<option value="${v}" ${(exp?.status||'pending')===v?'selected':''}>${l}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Método de pago</label>
+      <select class="form-control" id="ef-method">
+        <option value="" ${!exp?.payment_method?'selected':''}>—</option>
+        ${['Transferencia','Efectivo','Tarjeta crédito','Tarjeta débito','Cheque','PayPal','Otro'].map(m=>`<option value="${m}" ${exp?.payment_method===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Fecha del gasto</label><input type="date" class="form-control" id="ef-date" value="${exp?.expense_date?.slice(0,10)||new Date().toISOString().slice(0,10)}"></div>
+    <div class="form-group"><label class="form-label">Referencia / Folio</label><input class="form-control" id="ef-ref" value="${exp?.receipt_ref||''}" placeholder="Folio, número de recibo…"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="ef-notes" style="min-height:56px" placeholder="Notas adicionales…">${exp?.notes||''}</textarea></div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:exp?'Guardar':'Registrar gasto',cls:'btn-primary',action:async()=>{
+    const body={description:v('ef-desc'),amount:parseFloat(v('ef-amount')),currency:vs('ef-currency'),category_id:vs('ef-cat')||null,vendor_id:vs('ef-vendor')||null,status:vs('ef-status'),payment_method:vs('ef-method')||null,receipt_ref:v('ef-ref')||null,notes:v('ef-notes')||null,expense_date:v('ef-date')};
+    if(!body.description||isNaN(body.amount)||body.amount<0) return toast('Descripción y monto requeridos','error');
+    try{
+      if(exp) await api('PUT',`/events/${state.currentEvent.id}/expenses/${exp.id}`,body);
+      else await api('POST',`/events/${state.currentEvent.id}/expenses`,body);
+      toast(exp?'Gasto actualizado':'Gasto registrado'); closeModal(); renderBudget(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}], 'modal-lg');
+}
+
+async function quickStatus(expId) {
+  const statuses = ['pending','approved','paid','cancelled'];
+  const labels = ['Pendiente','Aprobado','Pagado','Cancelado'];
+  showModal('Cambiar estado del gasto', `
+  <div class="form-group"><label class="form-label">Nuevo estado</label>
+    <select class="form-control" id="qs-status">
+      ${statuses.map((s,i)=>`<option value="${s}">${labels[i]}</option>`).join('')}
+    </select>
+  </div>`,
+  [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
+   {label:'Actualizar',cls:'btn-primary',action:async()=>{
+    try{
+      await api('PATCH',`/events/${state.currentEvent.id}/expenses/${expId}/status`,{status:vs('qs-status')});
+      toast('Estado actualizado'); closeModal(); renderBudget(document.getElementById('page-content'));
+    }catch(e){toast(e.message,'error');}
+  }}]);
+}
+
+async function deleteExpense(id) {
+  if (!confirm('¿Eliminar este gasto?')) return;
+  try{ await api('DELETE',`/events/${state.currentEvent.id}/expenses/${id}`); toast('Gasto eliminado'); renderBudget(document.getElementById('page-content')); }
+  catch(e){ toast(e.message,'error'); }
+}
+
+</script>
+</body>
+</html>
