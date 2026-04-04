@@ -16,11 +16,25 @@ from cryptography.hazmat.primitives import hashes
 from PIL import Image, ImageDraw
 
 # ─── Config ────────────────────────────────────────────────────
-BASE_DIR   = Path(__file__).parent
-FRONTEND   = BASE_DIR.parent / 'frontend' / 'public'
+BASE_DIR   = Path(__file__).resolve().parent          # backend_py/
+PROJECT    = BASE_DIR.parent                           # eventos/
 SECRET     = os.environ.get('JWT_SECRET', 'eventos_secret_2025_change_in_prod')
 APP_URL    = os.environ.get('APP_URL', 'http://localhost:4000')
 PORT       = int(os.environ.get('PORT', 4000))
+
+# Frontend: env var > auto-detect > fallback
+_FRONTEND_ENV = os.environ.get('FRONTEND_PATH')
+if _FRONTEND_ENV:
+    FRONTEND = Path(_FRONTEND_ENV)
+else:
+    # Try relative to project root first, then relative to server.py
+    _candidates = [
+        PROJECT / 'frontend' / 'public',
+        BASE_DIR / 'frontend' / 'public',
+        Path('/app/frontend/public'),
+        Path('/app/eventos/frontend/public'),
+    ]
+    FRONTEND = next((p for p in _candidates if p.exists()), PROJECT / 'frontend' / 'public')
 
 # Railway persistent volume mounts at /data — fallback to local for dev
 _RAILWAY_DATA = Path('/data')
@@ -31,6 +45,10 @@ else:
 
 DB_PATH = DATA_DIR / 'eventos.db'
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+print(f"📁 BASE_DIR:  {BASE_DIR}")
+print(f"📁 FRONTEND:  {FRONTEND} {'✅' if FRONTEND.exists() else '❌ NOT FOUND'}")
+print(f"📁 DATA_DIR:  {DATA_DIR}")
 
 app = Flask(__name__, static_folder=str(FRONTEND), static_url_path='')
 app.config['JSON_ENSURE_ASCII'] = False
@@ -497,18 +515,40 @@ except Exception as _e:
 
 @app.route('/api/health')
 def health():
-    return ok({'ok': True, 'version': '1.0.0', 'ts': now_iso()})
+    return ok({
+        'ok': True, 'version': '1.0.0', 'ts': now_iso(),
+        'paths': {
+            'base_dir': str(BASE_DIR),
+            'frontend': str(FRONTEND),
+            'frontend_exists': FRONTEND.exists(),
+            'data_dir': str(DATA_DIR),
+            'landing_exists': (FRONTEND / 'landing.html').exists(),
+            'app_exists': (FRONTEND / 'app.html').exists(),
+        }
+    })
 
 @app.route('/')
 def index():
+    # Serve landing page as the public home
+    landing = FRONTEND / 'landing.html'
+    if landing.exists():
+        return send_from_directory(str(FRONTEND), 'landing.html')
     return send_from_directory(str(FRONTEND), 'app.html')
 
 @app.route('/<path:p>')
 def static_files(p):
+    # Never intercept /api/ routes
+    if p.startswith('api/'):
+        from flask import abort
+        abort(404)
     full = FRONTEND / p
     if full.exists() and full.is_file():
         return send_from_directory(str(FRONTEND), p)
-    return send_from_directory(str(FRONTEND), 'app.html')
+    # SPA fallback — only for .html-less paths
+    if '.' not in p.split('/')[-1]:
+        return send_from_directory(str(FRONTEND), 'app.html')
+    from flask import abort
+    abort(404)
 
 # ═══════════════════════════════════════════════════════════════
 # AUTH
