@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Todo acceso a datos pasa por la API en Cloud Run (cuenta de servicio con IAM,
+// que NO está sujeta a estas reglas). Los clientes web/móviles no deben leer ni
+// escribir Firestore directamente: se niega todo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

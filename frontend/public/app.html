@@ -1486,11 +1486,19 @@ async function uploadPhotos(files) {
 
   if (progressEl) progressEl.style.display = 'block';
 
-  // Upload in batches of 5
-  const batchSize = 5;
+  // Lotes por tamaño (máx. ~24 MB por request: Cloud Run admite 32 MiB)
+  const MAX_BATCH_BYTES = 24 * 1024 * 1024, MAX_BATCH_FILES = 5;
+  const batches = [];
+  let cur = [], curBytes = 0;
+  for (const f of files) {
+    if (cur.length && (curBytes + f.size > MAX_BATCH_BYTES || cur.length >= MAX_BATCH_FILES)) {
+      batches.push(cur); cur = []; curBytes = 0;
+    }
+    cur.push(f); curBytes += f.size;
+  }
+  if (cur.length) batches.push(cur);
   let uploaded = 0;
-  for (let i = 0; i < files.length; i += batchSize) {
-    const batch = files.slice(i, Math.min(i + batchSize, files.length));
+  for (const batch of batches) {
     const fd = new FormData();
     batch.forEach(f => fd.append('photos', f));
 

@@ -1,32 +1,36 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 *.egg-info/
-dist/
-build/
+.venv/
+venv/
 
-# Base de datos local (Railway usa volumen persistente)
-backend_py/data/
+# Media local de desarrollo (en producción va a Cloud Storage)
+backend/.media/
+
+# Bases de datos locales / exportaciones de la v1
 *.db
 *.sqlite3
 
-# Node (carpetas del proyecto anterior, no usadas)
-node_modules/
-backend/
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
-# Entorno
+# Entorno y secretos
 .env
-.env.local
-venv/
-.venv/
+.env.*
+*-key.json
+service-account*.json
 
-# OS
+# Node
+node_modules/
+
+# OS / IDE
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
