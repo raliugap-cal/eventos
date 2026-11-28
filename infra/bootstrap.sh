@@ -15,6 +15,22 @@ SA="eventos-api@${PROJECT_ID}.iam.gserviceaccount.com"
 
 gcloud config set project "$PROJECT_ID"
 
+# IAM es "eventualmente consistente": una cuenta de servicio recién creada puede
+# tardar hasta ~1 min en aceptar permisos ("does not exist"). Se reintenta.
+retry() {
+  local _try=0
+  until "$@" >/dev/null 2>&1; do
+    _try=$((_try + 1))
+    if [ "$_try" -ge 12 ]; then
+      echo "✖ Falló tras varios intentos: $*" >&2
+      "$@"  # último intento mostrando el error real
+      return 1
+    fi
+    echo "  … esperando a que IAM propague los cambios (intento $_try/12)"
+    sleep 10
+  done
+}
+
 echo "▶ Habilitando APIs"
 gcloud services enable run.googleapis.com firestore.googleapis.com storage.googleapis.com \
   artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com \
@@ -42,20 +58,20 @@ gcloud artifacts repositories describe eventos --location="$REGION" >/dev/null 2
 echo "▶ Cuenta de servicio de la API (mínimo privilegio)"
 gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || \
   gcloud iam service-accounts create eventos-api --display-name="EventOS API (Cloud Run)"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${SA}" \
-  --role=roles/datastore.user --condition=None >/dev/null
-gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member="serviceAccount:${SA}" \
-  --role=roles/storage.objectAdmin >/dev/null
+retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${SA}" \
+  --role=roles/datastore.user --condition=None
+retry gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member="serviceAccount:${SA}" \
+  --role=roles/storage.objectAdmin
 # Crear/deshabilitar usuarios y revocar sesiones en Firebase Authentication
-gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${SA}" \
-  --role=roles/firebaseauth.admin --condition=None >/dev/null
+retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${SA}" \
+  --role=roles/firebaseauth.admin --condition=None
 
 echo "▶ Secreto de firma (URLs de descarga de fotos)"
 if ! gcloud secrets describe eventos-signing-secret >/dev/null 2>&1; then
   openssl rand -hex 48 | gcloud secrets create eventos-signing-secret --data-file=- --replication-policy=automatic
 fi
-gcloud secrets add-iam-policy-binding eventos-signing-secret --member="serviceAccount:${SA}" \
-  --role=roles/secretmanager.secretAccessor >/dev/null
+retry gcloud secrets add-iam-policy-binding eventos-signing-secret --member="serviceAccount:${SA}" \
+  --role=roles/secretmanager.secretAccessor
 
 echo "▶ Cuenta de despliegue para Cloud Build (explícita, no depende de la cuenta por defecto)"
 DEPLOYER="eventos-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -64,12 +80,12 @@ gcloud iam service-accounts describe "$DEPLOYER" >/dev/null 2>&1 || \
 for ROLE in roles/run.admin roles/artifactregistry.writer roles/firebasehosting.admin \
             roles/firebaserules.admin roles/datastore.indexAdmin roles/firebase.viewer \
             roles/logging.logWriter roles/storage.objectViewer roles/serviceusage.serviceUsageConsumer; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" \
-    --role="$ROLE" --condition=None >/dev/null
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" \
+    --role="$ROLE" --condition=None
 done
 # Para desplegar Cloud Run "como" la cuenta de la API
-gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:${DEPLOYER}" \
-  --role=roles/iam.serviceAccountUser >/dev/null
+retry gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:${DEPLOYER}" \
+  --role=roles/iam.serviceAccountUser
 
 echo "▶ Firebase: vincular el proyecto, registrar la app web y activar email/contraseña"
 TOKEN="$(gcloud auth print-access-token)"
