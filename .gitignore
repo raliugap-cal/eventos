@@ -10,9 +10,8 @@ venv/
 # Media local de desarrollo (en producción va a Cloud Storage)
 backend/.media/
 
-# Bases de datos locales / exportaciones de la v1
+# Bases de datos locales
 *.db
-*.sqlite3
 
 # Firebase
 .firebase/

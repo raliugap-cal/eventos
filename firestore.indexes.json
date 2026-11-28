@@ -24,6 +24,6 @@
     { "collectionGroup": "raffles", "fieldPath": "winners", "indexes": [] },
     { "collectionGroup": "import_batches", "fieldPath": "error_details", "indexes": [] },
     { "collectionGroup": "events", "fieldPath": "description", "indexes": [] },
-    { "collectionGroup": "users", "fieldPath": "password_hash", "indexes": [] }
+    { "collectionGroup": "rate_limits", "fieldPath": "expire_at", "indexes": [] }
   ]
 }

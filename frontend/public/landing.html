@@ -244,6 +244,14 @@ footer{background:var(--ink);color:var(--cream);padding:44px 40px 28px}
 <script>
 const API='/api';
 
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
+
 function showToast(msg){const e=document.createElement('div');e.className='toast';e.textContent=msg;document.getElementById('toast-wrap').appendChild(e);setTimeout(()=>{e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(()=>e.remove(),300)},3000)}
 
 function openQRModal(){const m=document.getElementById('qr-modal');m.style.display='flex';setTimeout(()=>m.classList.add('open'),10);document.getElementById('qr-input').focus()}
@@ -291,14 +299,14 @@ async function loadEvents(){
       const has=e.photo_count>0;
       return `<div class="ev-card" onclick="window.location='/galeria.html?e=${e.id}'">
         <div class="ev-cover">
-          ${e.cover_thumb?`<img src="${e.cover_thumb}" alt="${e.name}" loading="lazy">`:`<div class="ev-cover-ph">${getEmoji(e.name)}</div>`}
+          ${e.cover_thumb?`<img src="${e.cover_thumb}" alt="${esc(e.name)}" loading="lazy">`:`<div class="ev-cover-ph">${getEmoji(e.name)}</div>`}
           <span class="ev-badge ${sc}">${sl2}</span>
           ${has?`<span class="ev-photo-badge">📸 ${e.photo_count}</span>`:''}
         </div>
         <div class="ev-body">
           <div class="ev-date">${fmtDate(e.starts_at)}</div>
-          <div class="ev-title">${e.name}</div>
-          ${e.venue_name||e.city?`<div class="ev-venue">📍 ${[e.venue_name,e.city].filter(Boolean).join(', ')}</div>`:''}
+          <div class="ev-title">${esc(e.name)}</div>
+          ${e.venue_name||e.city?`<div class="ev-venue">📍 ${esc([e.venue_name,e.city].filter(Boolean).join(', '))}</div>`:''}
         </div>
         <div class="ev-foot">
           <span class="ev-foot-label">${has?`${e.photo_count} foto${e.photo_count!==1?'s':''} disponibles`:'Galería próximamente'}</span>
@@ -307,7 +315,7 @@ async function loadEvents(){
       </div>`;
     }).join('')}</div>`;
     setTimeout(()=>{document.querySelectorAll('.ev-card').forEach((c,i)=>{c.style.opacity='0';c.style.transform='translateY(18px)';c.style.transition=`opacity .45s ${i*.07}s ease,transform .45s ${i*.07}s ease`;setTimeout(()=>{c.style.opacity='1';c.style.transform='none'},50)})},50);
-  }catch(ex){cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">⚠</span><div class="empty-t">Error</div><div class="empty-s">${ex.message}</div></div>`}
+  }catch(ex){cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">⚠</span><div class="empty-t">Error</div><div class="empty-s">${esc(ex.message)}</div></div>`}
 }
 
 loadEvents();

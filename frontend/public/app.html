@@ -205,21 +205,33 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 <body>
 <div id="toast-container"></div>
 <div id="root"></div>
+<script src="/vendor/firebase/10.14.1/firebase-app-compat.js"></script>
+<script src="/vendor/firebase/10.14.1/firebase-auth-compat.js"></script>
+<script src="/js/auth.js"></script>
 <script>
 'use strict';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 
 // ── CONFIG ─────────────────────────────────────────────────────
 const API = '/api';
 
 const state = {
-  user: null, token: null, tenant: null,
+  user: null, tenant: null,
   currentPage: 'events', currentEvent: null, pageData: {}
 };
 
 // ── API ────────────────────────────────────────────────────────
 async function api(method, path, body) {
   const headers = {};
-  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  const token = await EvAuth.token().catch(() => null);  // Firebase lo renueva solo
+  if (token) headers['Authorization'] = `Bearer ${token}`;
   const opts = { method, headers };
   if (body instanceof FormData) {
     opts.body = body;
@@ -247,27 +259,26 @@ async function api(method, path, body) {
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
-  el.innerHTML = `<span>${{success:'✓',error:'✕',info:'ℹ',warn:'⚠'}[type]||'•'}</span><span>${msg}</span>`;
+  el.innerHTML = `<span>${{success:'✓',error:'✕',info:'ℹ',warn:'⚠'}[type]||'•'}</span><span>${esc(msg)}</span>`;
   document.getElementById('toast-container').appendChild(el);
   setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(16px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); }, 2800);
 }
 
 // ── AUTH ───────────────────────────────────────────────────────
-function initAuth() {
-  const t = localStorage.getItem('ev_token');
-  const u = localStorage.getItem('ev_user');
-  if (t && u) { state.token = t; state.user = JSON.parse(u); state.tenant = state.user.tenant; return true; }
-  return false;
-}
+// La sesión la guarda Firebase Auth (el ID token ya no se guarda a mano en localStorage).
 function logout() {
-  localStorage.removeItem('ev_token'); localStorage.removeItem('ev_user');
-  state.token = null; state.user = null; state.tenant = null;
+  localStorage.removeItem('ev_token'); localStorage.removeItem('ev_user');  // restos de la versión anterior
+  state.user = null; state.tenant = null;
+  EvAuth.signOut().catch(() => {});
   navigate('login');
 }
-function saveAuth(token, user) {
-  state.token = token; state.user = user; state.tenant = user.tenant;
-  localStorage.setItem('ev_token', token);
-  localStorage.setItem('ev_user', JSON.stringify(user));
+function saveAuth(user) {
+  state.user = user; state.tenant = user.tenant;
+}
+async function loadMe() {
+  const r = await api('GET', '/auth/me');
+  saveAuth(r.user);
+  return r.user;
 }
 
 // ── ROUTER ─────────────────────────────────────────────────────
@@ -283,15 +294,15 @@ function vs(id) { return document.getElementById(id)?.value || ''; }
 
 function statusBadge(s) {
   const m = {draft:['badge-muted','Borrador'],published:['badge-blue','Publicado'],live:['badge-lime','En vivo'],ended:['badge-red','Finalizado'],archived:['badge-muted','Archivado']};
-  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${l}</span>`;
+  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${esc(l)}</span>`;
 }
 function typeBadge(t) {
   const m = {vip:['badge-amber','VIP'],general:['badge-muted','General'],staff:['badge-blue','Staff'],vendor:['badge-purple','Proveedor'],child:['badge-green','Niño']};
-  const [c,l] = m[t]||['badge-muted',t]; return `<span class="badge ${c}">${l}</span>`;
+  const [c,l] = m[t]||['badge-muted',t]; return `<span class="badge ${c}">${esc(l)}</span>`;
 }
 function rsvpBadge(s) {
   const m = {confirmed:['badge-green','Confirmado'],pending:['badge-amber','Pendiente'],declined:['badge-red','Declinó'],waitlist:['badge-blue','En espera']};
-  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${l}</span>`;
+  const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${esc(l)}</span>`;
 }
 function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}); }
 function fmtDateTime(d) { if (!d) return ''; return new Date(d).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
@@ -310,7 +321,7 @@ function render() {
     root.querySelector('body') || attachAuthHandlers();
     return;
   }
-  if (!state.token) { navigate('login'); return; }
+  if (!state.user) { navigate('login'); return; }
   root.innerHTML = renderShell();
   setTimeout(() => { loadPage(); }, 0);
 }
@@ -334,10 +345,10 @@ function renderShell() {
   let prev = '', nav = '';
   for (const item of navItems) {
     if (item.group !== prev) { nav += `<div class="nav-group">${item.group}</div>`; prev = item.group; }
-    nav += `<button class="nav-link ${state.currentPage===item.id?'active':''}" onclick="navigate('${item.id}')"><span class="icon">${item.icon}</span>${item.label}</button>`;
+    nav += `<button class="nav-link ${state.currentPage===item.id?'active':''}" onclick="navigate('${item.id}')"><span class="icon">${item.icon}</span>${esc(item.label)}</button>`;
   }
   const evPill = state.currentEvent
-    ? `<div class="topbar-event-pill" onclick="navigate('events')" title="${state.currentEvent.name}">🎟 ${state.currentEvent.name}</div>`
+    ? `<div class="topbar-event-pill" onclick="navigate('events')" title="${esc(state.currentEvent.name)}">🎟 ${esc(state.currentEvent.name)}</div>`
     : `<div class="topbar-event-pill" onclick="navigate('events')" style="border-color:var(--border);background:transparent;color:var(--muted2)">Sin evento activo</div>`;
   const pageLabel = navItems.find(n=>n.id===state.currentPage)?.label || 'EventOS';
   return `
@@ -348,7 +359,7 @@ function renderShell() {
       <div class="sidebar-footer">
         <div class="user-badge" onclick="logout()" title="Cerrar sesión">
           <div class="user-avatar">${ini}</div>
-          <div class="user-info"><div class="user-name">${state.user?.name}</div><div class="user-role">${state.user?.role} · Salir</div></div>
+          <div class="user-info"><div class="user-name">${esc(state.user?.name)}</div><div class="user-role">${esc(state.user?.role)} · Salir</div></div>
         </div>
       </div>
     </aside>
@@ -378,17 +389,17 @@ async function loadPage() {
     if (pages[state.currentPage]) await pages[state.currentPage](el);
     else el.innerHTML = `<div class="empty"><span class="empty-icon">🚧</span><div class="empty-text">Página en construcción</div></div>`;
   } catch(e) {
-    el.innerHTML = `<div class="alert alert-error">⚠ Error: ${e.message}</div>`;
+    el.innerHTML = `<div class="alert alert-error">⚠ Error: ${esc(e.message)}</div>`;
     console.error(e);
   }
 }
 
 // ── MODAL ──────────────────────────────────────────────────────
 function showModal(title, body, buttons = [], size = '') {
-  const btnsHtml = buttons.map((b,i)=>`<button class="btn ${b.cls}" id="mbtn${i}">${b.label}</button>`).join('');
+  const btnsHtml = buttons.map((b,i)=>`<button class="btn ${b.cls}" id="mbtn${i}">${esc(b.label)}</button>`).join('');
   const el = document.createElement('div');
   el.className = 'modal-overlay'; el.id = 'modal-overlay';
-  el.innerHTML = `<div class="modal ${size}"><div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body">${body}</div><div class="modal-footer">${btnsHtml}</div></div>`;
+  el.innerHTML = `<div class="modal ${size}"><div class="modal-header"><div class="modal-title">${esc(title)}</div><button class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body">${body}</div><div class="modal-footer">${btnsHtml}</div></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target === el) closeModal(); });
   buttons.forEach((b,i) => { if (b.action) el.querySelector(`#mbtn${i}`)?.addEventListener('click', b.action); });
@@ -426,7 +437,7 @@ async function renderDashboard(el) {
       ${stats.zones.length === 0 ? '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px 0">Sin zonas</div>' :
         stats.zones.map(z=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
           <span class="color-dot" style="background:${z.color_hex}"></span>
-          <span style="flex:1;font-size:13px">${z.name}</span>
+          <span style="flex:1;font-size:13px">${esc(z.name)}</span>
           <span style="font-size:11px;color:var(--muted)">${z.checked_in||0}/${z.guest_count||0}</span>
           <div style="width:50px"><div class="progress"><div class="progress-bar" style="width:${z.guest_count>0?Math.min(100,Math.round((z.checked_in||0)/z.guest_count*100)):0}%"></div></div></div>
         </div>`).join('')}
@@ -435,8 +446,8 @@ async function renderDashboard(el) {
       <div class="card-header"><div class="card-title">Últimos check-ins</div><button class="btn btn-ghost btn-sm" onclick="navigate('checkin')">Ir al scanner</button></div>
       ${stats.recent_checkins.length === 0 ? '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px 0">Sin check-ins aún</div>' :
         stats.recent_checkins.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
-          <div style="width:28px;height:28px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--lime);flex-shrink:0">${(c.first_name||'?')[0].toUpperCase()}</div>
-          <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.first_name} ${c.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${c.zone_name||'Sin zona'} · ${fmtTime(c.checked_in_at)}</div></div>
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--lime);flex-shrink:0">${esc((c.first_name||'?')[0].toUpperCase())}</div>
+          <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.first_name)} ${esc(c.last_name||'')}</div><div style="font-size:10px;color:var(--muted)">${esc(c.zone_name||'Sin zona')} · ${fmtTime(c.checked_in_at)}</div></div>
           ${typeBadge(c.guest_type)}
         </div>`).join('')}
     </div>
@@ -445,7 +456,7 @@ async function renderDashboard(el) {
   <div class="card" style="margin-bottom:12px">
     <div class="card-header"><div class="card-title">⚠ Resumen de alergias</div></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
-      ${stats.allergy_summary.map(a=>`<div style="background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);border-radius:7px;padding:7px 12px;text-align:center"><div style="font-size:18px;font-weight:700;font-family:var(--syne);color:var(--amber)">${a.count}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${a.allergen_type}</div></div>`).join('')}
+      ${stats.allergy_summary.map(a=>`<div style="background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);border-radius:7px;padding:7px 12px;text-align:center"><div style="font-size:18px;font-weight:700;font-family:var(--syne);color:var(--amber)">${a.count}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${esc(a.allergen_type)}</div></div>`).join('')}
     </div>
   </div>` : ''}
   <div class="card">
@@ -494,10 +505,10 @@ async function renderEvents(el) {
         <button class="btn btn-danger btn-sm btn-icon" title="Eliminar" onclick="deleteEvent('${e.id}')">✕</button>
       </div>
       <div>${statusBadge(e.status)}</div>
-      <div class="event-card-title">${e.name}</div>
+      <div class="event-card-title">${esc(e.name)}</div>
       <div class="event-card-meta">
         <span>📅 ${fmtDate(e.starts_at)}</span>
-        ${e.venue_name?`<span>📍 ${e.venue_name}${e.city?`, ${e.city}`:''}</span>`:''}
+        ${e.venue_name?`<span>📍 ${esc(e.venue_name)}${e.city?`, ${esc(e.city)}`:''}</span>`:''}
       </div>
       <div class="event-card-stats">
         <div class="event-stat"><div class="event-stat-num">${e.guest_count||0}</div><div class="event-stat-label">Invitados</div></div>
@@ -545,16 +556,16 @@ function showEventModal(event = null, loadId = null) {
     const ds = new Date(now.getTime()+7*24*60*60*1000).toISOString().slice(0,16);
     const de = new Date(now.getTime()+7*24*60*60*1000+4*60*60*1000).toISOString().slice(0,16);
     showModal(`${isEdit?'Editar':'Crear'} evento`, `
-    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="ef-name" value="${event?.name||''}" placeholder="Mi gran evento"></div>
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="ef-name" value="${esc(event?.name||'')}" placeholder="Mi gran evento"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label req">Inicio</label><input type="datetime-local" class="form-control" id="ef-starts" value="${event?.starts_at?.slice(0,16)||ds}"></div>
       <div class="form-group"><label class="form-label req">Fin</label><input type="datetime-local" class="form-control" id="ef-ends" value="${event?.ends_at?.slice(0,16)||de}"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Lugar</label><input class="form-control" id="ef-venue" value="${event?.venue_name||''}" placeholder="Salón Los Arcos"></div>
-      <div class="form-group"><label class="form-label">Ciudad</label><input class="form-control" id="ef-city" value="${event?.city||''}" placeholder="Ciudad de México"></div>
+      <div class="form-group"><label class="form-label">Lugar</label><input class="form-control" id="ef-venue" value="${esc(event?.venue_name||'')}" placeholder="Salón Los Arcos"></div>
+      <div class="form-group"><label class="form-label">Ciudad</label><input class="form-control" id="ef-city" value="${esc(event?.city||'')}" placeholder="Ciudad de México"></div>
     </div>
-    <div class="form-group"><label class="form-label">Dirección completa</label><input class="form-control" id="ef-addr" value="${event?.venue_address||''}" placeholder="Av. Principal 123"></div>
+    <div class="form-group"><label class="form-label">Dirección completa</label><input class="form-control" id="ef-addr" value="${esc(event?.venue_address||'')}" placeholder="Av. Principal 123"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Capacidad máxima</label><input type="number" class="form-control" id="ef-cap" value="${event?.capacity||''}" placeholder="Sin límite" min="1"></div>
       <div class="form-group"><label class="form-label">País</label>
@@ -563,7 +574,7 @@ function showEventModal(event = null, loadId = null) {
         </select>
       </div>
     </div>
-    <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="ef-desc" placeholder="Descripción del evento...">${event?.description||''}</textarea></div>`,
+    <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="ef-desc" placeholder="Descripción del evento...">${esc(event?.description||'')}</textarea></div>`,
     [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
      {label:isEdit?'Guardar':'Crear evento',cls:'btn-primary',action:async()=>{
       const body={name:v('ef-name'),starts_at:v('ef-starts'),ends_at:v('ef-ends'),venue_name:v('ef-venue')||null,city:v('ef-city')||null,venue_address:v('ef-addr')||null,capacity:v('ef-cap')||null,country:vs('ef-country'),description:v('ef-desc')||null};
@@ -619,12 +630,12 @@ async function loadGuestsTable(params = {}) {
       <div class="table-wrap"><table>
         <thead><tr><th>Nombre</th><th>Tipo</th><th>RSVP</th><th>Zona</th><th>Check-in</th><th>Dieta</th><th style="width:90px"></th></tr></thead>
         <tbody>${guests.map(g=>`<tr>
-          <td><div style="font-weight:500">${g.first_name} ${g.last_name||''}</div>${g.email?`<div style="font-size:11px;color:var(--muted)">${g.email}</div>`:''}</td>
+          <td><div style="font-weight:500">${esc(g.first_name)} ${esc(g.last_name||'')}</div>${g.email?`<div style="font-size:11px;color:var(--muted)">${esc(g.email)}</div>`:''}</td>
           <td>${typeBadge(g.guest_type)}</td>
           <td>${rsvpBadge(g.rsvp_status)}</td>
-          <td>${g.zone_name?`<div style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:${g.zone_color||'#6366f1'}"></span><span style="font-size:12px">${g.zone_name}</span></div>`:'<span style="color:var(--muted)">—</span>'}</td>
+          <td>${g.zone_name?`<div style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:${g.zone_color||'#6366f1'}"></span><span style="font-size:12px">${esc(g.zone_name)}</span></div>`:'<span style="color:var(--muted)">—</span>'}</td>
           <td>${g.has_checkin?`<span class="badge badge-green">✓ ${g.checked_in_at?fmtTime(g.checked_in_at):''}</span>`:'<span class="badge badge-muted">—</span>'}</td>
-          <td>${g.dietary_notes?`<span class="allergy-chip" title="${g.dietary_notes}">⚠</span>`:'—'}</td>
+          <td>${g.dietary_notes?`<span class="allergy-chip" title="${esc(g.dietary_notes)}">⚠</span>`:'—'}</td>
           <td style="white-space:nowrap">
             <button class="btn btn-ghost btn-sm btn-icon" onclick="showGuestDetail('${g.id}')" title="Ver QR">📱</button>
             <button class="btn btn-ghost btn-sm btn-icon" onclick="showGuestModal('${g.id}')" title="Editar">✏</button>
@@ -633,7 +644,7 @@ async function loadGuestsTable(params = {}) {
         </tr>`).join('')}</tbody>
       </table></div>
     </div>`;
-  } catch(e) { wrap.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`; }
+  } catch(e) { wrap.innerHTML = `<div class="alert alert-error">Error: ${esc(e.message)}</div>`; }
 }
 
 async function showGuestModal(guestId = null) {
@@ -642,15 +653,15 @@ async function showGuestModal(guestId = null) {
     try { const r = await api('GET', `/events/${state.currentEvent.id}/guests/${guestId}`); guest = r.guest; } catch(e) { toast(e.message,'error'); return; }
   }
   const { zones } = await api('GET', `/events/${state.currentEvent.id}/zones`).catch(()=>({zones:[]}));
-  const zOpts = zones.map(z=>`<option value="${z.id}" ${guest?.zone_id===z.id?'selected':''}>${z.name}</option>`).join('');
+  const zOpts = zones.map(z=>`<option value="${z.id}" ${guest?.zone_id===z.id?'selected':''}>${esc(z.name)}</option>`).join('');
   showModal(guest?'Editar invitado':'Nuevo invitado', `
   <div class="form-row">
-    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="gf-fn" value="${guest?.first_name||''}" placeholder="Juan"></div>
-    <div class="form-group"><label class="form-label">Apellido</label><input class="form-control" id="gf-ln" value="${guest?.last_name||''}" placeholder="García"></div>
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="gf-fn" value="${esc(guest?.first_name||'')}" placeholder="Juan"></div>
+    <div class="form-group"><label class="form-label">Apellido</label><input class="form-control" id="gf-ln" value="${esc(guest?.last_name||'')}" placeholder="García"></div>
   </div>
   <div class="form-row">
-    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="gf-email" value="${guest?.email||''}" placeholder="juan@email.com"></div>
-    <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="gf-phone" value="${guest?.phone||''}" placeholder="+52 55 1234 5678"></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="gf-email" value="${esc(guest?.email||'')}" placeholder="juan@email.com"></div>
+    <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="gf-phone" value="${esc(guest?.phone||'')}" placeholder="+52 55 1234 5678"></div>
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="gf-type"><option value="general" ${guest?.guest_type==='general'?'selected':''}>General</option><option value="vip" ${guest?.guest_type==='vip'?'selected':''}>VIP</option><option value="staff" ${guest?.guest_type==='staff'?'selected':''}>Staff</option><option value="child" ${guest?.guest_type==='child'?'selected':''}>Niño</option></select></div>
@@ -658,9 +669,9 @@ async function showGuestModal(guestId = null) {
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Zona</label><select class="form-control" id="gf-zone"><option value="">Sin zona</option>${zOpts}</select></div>
-    <div class="form-group"><label class="form-label">Grupo / Mesa</label><input class="form-control" id="gf-group" value="${guest?.group_name||''}" placeholder="Mesa 1, Familia García…"></div>
+    <div class="form-group"><label class="form-label">Grupo / Mesa</label><input class="form-control" id="gf-group" value="${esc(guest?.group_name||'')}" placeholder="Mesa 1, Familia García…"></div>
   </div>
-  <div class="form-group"><label class="form-label">Notas dietéticas / alergias</label><textarea class="form-control" id="gf-diet" placeholder="Vegano, alergia a mariscos, sin gluten…">${guest?.dietary_notes||''}</textarea></div>`,
+  <div class="form-group"><label class="form-label">Notas dietéticas / alergias</label><textarea class="form-control" id="gf-diet" placeholder="Vegano, alergia a mariscos, sin gluten…">${esc(guest?.dietary_notes||'')}</textarea></div>`,
   [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
    {label:guest?'Guardar':'Agregar',cls:'btn-primary',action:async()=>{
     const body={first_name:v('gf-fn'),last_name:v('gf-ln')||null,email:v('gf-email')||null,phone:v('gf-phone')||null,guest_type:vs('gf-type'),rsvp_status:vs('gf-rsvp'),zone_id:vs('gf-zone')||null,group_name:v('gf-group')||null,dietary_notes:v('gf-diet')||null};
@@ -677,7 +688,7 @@ async function showGuestDetail(guestId) {
   try {
     const { guest } = await api('GET', `/events/${state.currentEvent.id}/guests/${guestId}`);
     const regUrl = `${location.origin}/acceso.html?t=${guest.qr?.token||''}`;
-    showModal(`${guest.first_name} ${guest.last_name||''}`, `
+    showModal(`${esc(guest.first_name)} ${esc(guest.last_name||'')}`, `
     <div style="text-align:center;margin-bottom:16px">
       ${guest.qr?.image_data ? `<img src="${guest.qr.image_data}" style="width:180px;height:180px;border-radius:10px;border:2px solid var(--lime-border)" alt="QR">` : '<div style="height:180px;background:var(--bg3);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)">Sin QR</div>'}
       <div style="margin-top:8px">${guest.checkin ? `<span class="badge badge-green">✓ Check-in: ${fmtDateTime(guest.checkin.checked_in_at)}</span>` : '<span class="badge badge-amber">Sin check-in</span>'}</div>
@@ -686,7 +697,7 @@ async function showGuestDetail(guestId) {
     <div style="display:flex;flex-direction:column;gap:0">
       ${[['Email',guest.email],['Teléfono',guest.phone],['Grupo',guest.group_name],['Zona',guest.zone_name],['Dieta',guest.dietary_notes]].filter(([,v])=>v).map(([k,vl])=>`<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted);min-width:60px;font-size:11px">${k}</span><span style="font-size:13px">${vl}</span></div>`).join('')}
     </div>
-    ${guest.allergies?.length ? `<div style="margin-top:10px">${guest.allergies.map(a=>`<span class="allergy-chip">⚠ ${a.allergen_type}</span>`).join('')}</div>` : ''}`,
+    ${guest.allergies?.length ? `<div style="margin-top:10px">${guest.allergies.map(a=>`<span class="allergy-chip">⚠ ${esc(a.allergen_type)}</span>`).join('')}</div>` : ''}`,
     [{label:'Regen. QR',cls:'btn-ghost',action:async()=>{await api('POST',`/events/${state.currentEvent.id}/guests/${guestId}/qr/regenerate`);toast('QR regenerado');closeModal();showGuestDetail(guestId);}},
      {label:'Cerrar',cls:'btn-secondary',action:closeModal}]);
   } catch(e) { toast(e.message,'error'); }
@@ -704,8 +715,10 @@ async function exportGuestsCSV() {
     const { guests } = await api('GET', `/events/${state.currentEvent.id}/guests?limit=5000`);
     const headers = ['first_name','last_name','email','phone','guest_type','rsvp_status','group_name','zone_name','dietary_notes','has_checkin','checked_in_at'];
     const rows = guests.map(g=>headers.map(h=>{
-      const val = g[h]??'';
-      return `"${String(val).replace(/"/g,'""')}"`;
+      let val = String(g[h]??'');
+      // Anti "CSV injection": Excel ejecuta celdas que empiezan con = + - @
+      if (/^[=+\-@\t\r]/.test(val)) val = "'" + val;
+      return `"${val.replace(/"/g,'""')}"`;
     }).join(','));
     const csv = [headers.join(','),...rows].join('\n');
     const a = document.createElement('a');
@@ -755,8 +768,8 @@ async function renderZones(el) {
     ${zones.map(z=>`<div class="card" style="border-left:3px solid ${z.color_hex}">
       <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px">
         <span class="color-dot" style="background:${z.color_hex};width:11px;height:11px"></span>
-        <div style="flex:1;font-weight:600;font-size:13px">${z.name}</div>
-        <span class="badge badge-muted">${z.type}</span>
+        <div style="flex:1;font-weight:600;font-size:13px">${esc(z.name)}</div>
+        <span class="badge badge-muted">${esc(z.type)}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
         <div style="text-align:center;background:var(--bg3);border-radius:6px;padding:7px"><div style="font-family:var(--syne);font-size:18px;font-weight:700;color:var(--lime)">${z.checked_in||0}</div><div style="font-size:9px;color:var(--muted)">CHECK-INS</div></div>
@@ -774,7 +787,7 @@ async function renderZones(el) {
 function showZoneModal(zone = null) {
   const colors = ['#b8ff35','#3b82f6','#a78bfa','#f59e0b','#ef4444','#10b981','#ec4899','#06b6d4','#f97316','#84cc16'];
   showModal(zone?'Editar zona':'Nueva zona', `
-  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="zf-name" value="${zone?.name||''}" placeholder="Mesa VIP, Área principal…"></div>
+  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="zf-name" value="${esc(zone?.name||'')}" placeholder="Mesa VIP, Área principal…"></div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="zf-type">${['general','vip','table','stage','lounge','outdoor','custom'].map(t=>`<option value="${t}" ${zone?.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
     <div class="form-group"><label class="form-label">Capacidad</label><input type="number" class="form-control" id="zf-cap" value="${zone?.capacity||''}" placeholder="Sin límite" min="1"></div>
@@ -850,8 +863,8 @@ async function loadRecentCheckins() {
     if (cnt) cnt.textContent = total;
     el.innerHTML = checkins.length === 0 ? '<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Sin check-ins aún</div>' :
       checkins.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
-        <div style="width:26px;height:26px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--lime)">${(c.first_name||'?')[0].toUpperCase()}</div>
-        <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500">${c.first_name} ${c.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${c.zone_name||'Sin zona'} · ${fmtDateTime(c.checked_in_at)} · ${c.method==='manual'?'Manual':'QR'}</div></div>
+        <div style="width:26px;height:26px;border-radius:50%;background:var(--lime-dim);border:1px solid var(--lime-border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--lime)">${esc((c.first_name||'?')[0].toUpperCase())}</div>
+        <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500">${esc(c.first_name)} ${esc(c.last_name||'')}</div><div style="font-size:10px;color:var(--muted)">${esc(c.zone_name||'Sin zona')} · ${fmtDateTime(c.checked_in_at)} · ${c.method==='manual'?'Manual':'QR'}</div></div>
         ${typeBadge(c.guest_type)}
       </div>`).join('');
   } catch(e) {}
@@ -867,10 +880,10 @@ async function doQRCheckin() {
     const g = r.guest;
     resultEl.innerHTML = `<div class="ci-result ci-ok">
       <span class="ci-icon">✅</span>
-      <div class="ci-name">${g.name}</div>
-      <div class="ci-detail">${g.zone?`📍 ${g.zone} · `:''}${g.guest_type}</div>
-      ${g.allergies?.length?`<div style="margin-top:8px">${g.allergies.map(a=>`<span class="allergy-chip">⚠ ${a.allergen_type}</span>`).join('')}</div>`:''}
-      ${g.dietary_notes?`<div style="margin-top:6px;font-size:11px;color:var(--amber)">🍽 ${g.dietary_notes}</div>`:''}
+      <div class="ci-name">${esc(g.name)}</div>
+      <div class="ci-detail">${g.zone?`📍 ${esc(g.zone)} · `:''}${esc(g.guest_type)}</div>
+      ${g.allergies?.length?`<div style="margin-top:8px">${g.allergies.map(a=>`<span class="allergy-chip">⚠ ${esc(a.allergen_type)}</span>`).join('')}</div>`:''}
+      ${g.dietary_notes?`<div style="margin-top:6px;font-size:11px;color:var(--amber)">🍽 ${esc(g.dietary_notes)}</div>`:''}
     </div>`;
     document.getElementById('ci-token').value = '';
     setTimeout(()=>{resultEl.innerHTML='';},4000);
@@ -880,7 +893,7 @@ async function doQRCheckin() {
     const isWarn = ['ALREADY_USED','ALREADY_CHECKED_IN'].includes(e.code);
     resultEl.innerHTML = `<div class="ci-result ${isWarn?'ci-warn':'ci-fail'}">
       <span class="ci-icon">${isWarn?'⚠':'❌'}</span>
-      <div class="ci-name">${msgs[e.code]||e.message}</div>
+      <div class="ci-name">${esc(msgs[e.code]||e.message)}</div>
     </div>`;
     setTimeout(()=>{resultEl.innerHTML='';},3000);
   }
@@ -893,8 +906,8 @@ async function searchManualCI() {
   try {
     const { guests } = await api('GET', `/events/${state.currentEvent.id}/guests?search=${encodeURIComponent(q)}&limit=8`);
     el.innerHTML = guests.map(g=>`<div style="display:flex;align-items:center;gap:8px;padding:7px;border-radius:7px;background:var(--bg3);margin-bottom:5px">
-      <div style="flex:1"><div style="font-weight:500;font-size:13px">${g.first_name} ${g.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${g.zone_name||'Sin zona'} · ${g.guest_type}</div></div>
-      ${g.has_checkin?'<span class="badge badge-green">✓ Ya registrado</span>':`<button class="btn btn-primary btn-sm" onclick="doManualCI('${g.id}','${g.first_name} ${g.last_name||''}')">Check-in</button>`}
+      <div style="flex:1"><div style="font-weight:500;font-size:13px">${esc(g.first_name)} ${esc(g.last_name||'')}</div><div style="font-size:10px;color:var(--muted)">${esc(g.zone_name||'Sin zona')} · ${esc(g.guest_type)}</div></div>
+      ${g.has_checkin?'<span class="badge badge-green">✓ Ya registrado</span>':`<button class="btn btn-primary btn-sm" onclick="doManualCI('${g.id}',${jsArg(`${esc(g.first_name)} ${esc(g.last_name||'')}`)})">Check-in</button>`}
     </div>`).join('') || '<div style="color:var(--muted);font-size:12px;padding:6px">Sin resultados</div>';
   } catch(e) {}
 }
@@ -925,8 +938,8 @@ async function renderRaffle(el) {
     ${raffles.map(r=>`<div class="raffle-prize-card ${r.status}">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
         <div>
-          <div style="font-family:var(--syne);font-size:15px;font-weight:700;margin-bottom:2px">${r.name}</div>
-          ${r.prize_description?`<div style="font-size:11px;color:var(--muted2)">${r.prize_description}</div>`:''}
+          <div style="font-family:var(--syne);font-size:15px;font-weight:700;margin-bottom:2px">${esc(r.name)}</div>
+          ${r.prize_description?`<div style="font-size:11px;color:var(--muted2)">${esc(r.prize_description)}</div>`:''}
         </div>
         <span class="badge ${r.status==='done'?'badge-green':r.status==='no_eligible'?'badge-red':'badge-amber'}">${r.status==='done'?'Completada':r.status==='no_eligible'?'Sin elegibles':'Pendiente'}</span>
       </div>
@@ -938,7 +951,7 @@ async function renderRaffle(el) {
       ${r.winners.length?`<div style="margin-bottom:12px;display:flex;flex-direction:column;gap:4px">
         ${r.winners.map(w=>`<div style="display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--lime-dim);border:1px solid var(--lime-border);border-radius:7px">
           <span style="font-size:14px">🏆</span>
-          <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--lime)">${w.first_name} ${w.last_name||''}</div><div style="font-size:10px;color:var(--muted)">${w.zone_name||'Sin zona'} · #${w.position}</div></div>
+          <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--lime)">${esc(w.first_name)} ${esc(w.last_name||'')}</div><div style="font-size:10px;color:var(--muted)">${esc(w.zone_name||'Sin zona')} · #${w.position}</div></div>
         </div>`).join('')}
       </div>`:''}
       ${r.status==='pending'||r.winners_count<r.max_winners?`<button class="btn btn-primary" style="width:100%" onclick="drawRaffle('${r.id}')">🎲 ¡Sortear${r.winners_count>0?` (${r.winners_count}/${r.max_winners})`:''}!</button>`:''}
@@ -953,7 +966,7 @@ async function showRaffleModal() {
   <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="rf-prize" placeholder="Detalles del premio…" style="min-height:60px"></textarea></div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Máx. ganadores</label><input type="number" class="form-control" id="rf-max" value="1" min="1" max="100"></div>
-    <div class="form-group"><label class="form-label">Filtrar zona</label><select class="form-control" id="rf-zone"><option value="">Todas las zonas</option>${zones.map(z=>`<option value="${z.id}">${z.name}</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">Filtrar zona</label><select class="form-control" id="rf-zone"><option value="">Todas las zonas</option>${zones.map(z=>`<option value="${z.id}">${esc(z.name)}</option>`).join('')}</select></div>
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Tipo de invitado</label><select class="form-control" id="rf-gtype"><option value="">Todos</option><option value="general">General</option><option value="vip">VIP</option><option value="staff">Staff</option></select></div>
@@ -981,8 +994,8 @@ async function drawRaffle(raffleId) {
     showModal('🏆 ¡Ganador del sorteo!', `
     <div style="text-align:center;padding:12px 0">
       <div style="font-size:52px;margin-bottom:12px;animation:bounce 1s ease infinite">🎉</div>
-      <div style="font-family:var(--syne);font-size:28px;font-weight:800;color:var(--lime);letter-spacing:-.03em;margin-bottom:6px">${w.first_name} ${w.last_name||''}</div>
-      <div style="font-size:13px;color:var(--muted2)">${w.zone_name?`📍 ${w.zone_name} · `:''}Puesto #${w.position} de ${w.pool_size} elegibles</div>
+      <div style="font-family:var(--syne);font-size:28px;font-weight:800;color:var(--lime);letter-spacing:-.03em;margin-bottom:6px">${esc(w.first_name)} ${esc(w.last_name||'')}</div>
+      <div style="font-size:13px;color:var(--muted2)">${w.zone_name?`📍 ${esc(w.zone_name)} · `:''}Puesto #${w.position} de ${w.pool_size} elegibles</div>
     </div>`,
     [{label:'🎊 ¡Siguiente!',cls:'btn-primary',action:()=>{closeModal();renderRaffle(document.getElementById('page-content'));}}]);
   } catch(e) {
@@ -1021,7 +1034,7 @@ async function renderVendors(el) {
   ${state.currentEvent ? `
   <div class="card" style="margin-bottom:14px">
     <div class="card-header">
-      <div class="card-title">Proveedores del evento: ${state.currentEvent.name}</div>
+      <div class="card-title">Proveedores del evento: ${esc(state.currentEvent.name)}</div>
       <button class="btn btn-ghost btn-sm" onclick="showAddEventVendorModal()">＋ Asociar</button>
     </div>
     ${!evVendors.vendors.length
@@ -1038,11 +1051,11 @@ async function renderVendors(el) {
               const cur = vb?.vendor_budget?.currency || 'MXN';
               return `<tr>
                 <td>
-                  <div style="font-weight:500">${ev.name}</div>
-                  ${ev.contact_email ? `<div style="font-size:11px;color:var(--muted)">${ev.contact_email}</div>` : ''}
+                  <div style="font-weight:500">${esc(ev.name)}</div>
+                  ${ev.contact_email ? `<div style="font-size:11px;color:var(--muted)">${esc(ev.contact_email)}</div>` : ''}
                 </td>
-                <td><span class="badge badge-blue">${ev.service_type}</span></td>
-                <td style="font-size:12px;color:var(--muted2)">${ev.role||'—'}</td>
+                <td><span class="badge badge-blue">${esc(ev.service_type)}</span></td>
+                <td style="font-size:12px;color:var(--muted2)">${esc(ev.role||'—')}</td>
                 <td>
                   ${authorized > 0 ? `
                     <div style="font-size:13px;font-weight:600">${new Intl.NumberFormat('es-MX',{style:'currency',currency:cur,maximumFractionDigits:0}).format(authorized)}</div>
@@ -1056,7 +1069,7 @@ async function renderVendors(el) {
                   <code style="background:var(--bg3);padding:2px 8px;border-radius:4px;font-size:11px;color:var(--lime);cursor:pointer" onclick="copyToClipboard('${ev.access_code}')" title="Copiar código">${ev.access_code||'—'}</code>
                 </td>
                 <td style="white-space:nowrap">
-                  <button class="btn btn-amber btn-sm btn-icon" onclick="showVendorBudgetModal('${ev.id}','${ev.name}',${authorized},'${cur}')" title="Presupuesto">💰</button>
+                  <button class="btn btn-amber btn-sm btn-icon" onclick="showVendorBudgetModal('${ev.id}',${jsArg(ev.name)},${authorized},${jsArg(cur)})" title="Presupuesto">💰</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -1072,14 +1085,14 @@ async function renderVendors(el) {
           <tbody>
             ${vendors.map(v => `<tr>
               <td>
-                <div style="font-weight:500">${v.name}</div>
-                ${v.notes ? `<div style="font-size:11px;color:var(--muted)">${v.notes.slice(0,50)}</div>` : ''}
+                <div style="font-weight:500">${esc(v.name)}</div>
+                ${v.notes ? `<div style="font-size:11px;color:var(--muted)">${esc(v.notes.slice(0,50))}</div>` : ''}
               </td>
-              <td><span class="badge badge-blue">${v.service_type}</span></td>
+              <td><span class="badge badge-blue">${esc(v.service_type)}</span></td>
               <td>
-                <div style="font-size:12px">${v.contact_name||''}</div>
-                <div style="font-size:11px;color:var(--muted)">${v.contact_email||''}</div>
-                ${v.contact_phone ? `<div style="font-size:11px;color:var(--muted)">${v.contact_phone}</div>` : ''}
+                <div style="font-size:12px">${esc(v.contact_name||'')}</div>
+                <div style="font-size:11px;color:var(--muted)">${esc(v.contact_email||'')}</div>
+                ${v.contact_phone ? `<div style="font-size:11px;color:var(--muted)">${esc(v.contact_phone)}</div>` : ''}
               </td>
               <td>
                 <button class="btn btn-ghost btn-sm btn-icon" onclick="showVendorModal(${JSON.stringify(v).replace(/"/g,'&quot;')})" title="Editar">✏</button>
@@ -1122,15 +1135,15 @@ function showVendorModal(vendor = null) {
   const serviceTypes = ['catering','photography','music','decoration','av','security','transport','flowers','furniture','other'];
   showModal(vendor?'Editar proveedor':'Nuevo proveedor', `
   <div class="form-row">
-    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="vf-name" value="${vendor?.name||''}" placeholder="Catering Deluxe"></div>
+    <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="vf-name" value="${esc(vendor?.name||'')}" placeholder="Catering Deluxe"></div>
     <div class="form-group"><label class="form-label req">Tipo</label><select class="form-control" id="vf-type">${serviceTypes.map(t=>`<option value="${t}" ${vendor?.service_type===t?'selected':''}>${t}</option>`).join('')}</select></div>
   </div>
   <div class="form-row">
-    <div class="form-group"><label class="form-label">Nombre contacto</label><input class="form-control" id="vf-cn" value="${vendor?.contact_name||''}" placeholder="María García"></div>
-    <div class="form-group"><label class="form-label">Email contacto</label><input type="email" class="form-control" id="vf-ce" value="${vendor?.contact_email||''}" placeholder="maria@email.com"></div>
+    <div class="form-group"><label class="form-label">Nombre contacto</label><input class="form-control" id="vf-cn" value="${esc(vendor?.contact_name||'')}" placeholder="María García"></div>
+    <div class="form-group"><label class="form-label">Email contacto</label><input type="email" class="form-control" id="vf-ce" value="${esc(vendor?.contact_email||'')}" placeholder="maria@email.com"></div>
   </div>
-  <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="vf-cp" value="${vendor?.contact_phone||''}" placeholder="+52 55 1234 5678"></div>
-  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="vf-notes" placeholder="Notas internas…">${vendor?.notes||''}</textarea></div>`,
+  <div class="form-group"><label class="form-label">Teléfono</label><input class="form-control" id="vf-cp" value="${esc(vendor?.contact_phone||'')}" placeholder="+52 55 1234 5678"></div>
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="vf-notes" placeholder="Notas internas…">${esc(vendor?.notes||'')}</textarea></div>`,
   [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
    {label:vendor?'Guardar':'Crear',cls:'btn-primary',action:async()=>{
     const body={name:v('vf-name'),service_type:vs('vf-type'),contact_name:v('vf-cn')||null,contact_email:v('vf-ce')||null,contact_phone:v('vf-cp')||null,notes:v('vf-notes')||null};
@@ -1146,7 +1159,7 @@ function showVendorModal(vendor = null) {
 async function showAddEventVendorModal() {
   const { vendors } = await api('GET', '/vendors').catch(()=>({vendors:[]}));
   showModal('Asociar proveedor al evento', `
-  <div class="form-group"><label class="form-label req">Proveedor</label><select class="form-control" id="evf-vid"><option value="">Seleccionar…</option>${vendors.map(v=>`<option value="${v.id}">${v.name} (${v.service_type})</option>`).join('')}</select></div>
+  <div class="form-group"><label class="form-label req">Proveedor</label><select class="form-control" id="evf-vid"><option value="">Seleccionar…</option>${vendors.map(v=>`<option value="${v.id}">${esc(v.name)} (${esc(v.service_type)})</option>`).join('')}</select></div>
   <div class="form-group"><label class="form-label">Rol en el evento</label><input class="form-control" id="evf-role" placeholder="Chef principal, Fotógrafo oficial…"></div>
   <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="evf-notes" placeholder="Instrucciones especiales…" style="min-height:60px"></textarea></div>
   <div class="alert alert-info">Se generará un <strong>código de acceso</strong> único para este proveedor.</div>`,
@@ -1182,9 +1195,9 @@ async function renderSchedule(el) {
       <div style="flex:1;padding-bottom:18px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
           <div>
-            <div style="font-weight:600;font-size:13px;margin-bottom:1px">${s.title} ${!s.is_public?'<span class="badge badge-muted">Privado</span>':''}</div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:1px">${esc(s.title)} ${!s.is_public?'<span class="badge badge-muted">Privado</span>':''}</div>
             <div style="font-size:11px;color:var(--lime);font-weight:500">${fmtTime(s.starts_at)}${s.ends_at?` — ${fmtTime(s.ends_at)}`:''}</div>
-            ${s.description?`<div style="font-size:12px;color:var(--muted2);margin-top:3px">${s.description}</div>`:''}
+            ${s.description?`<div style="font-size:12px;color:var(--muted2);margin-top:3px">${esc(s.description)}</div>`:''}
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0">
             <button class="btn btn-ghost btn-sm btn-icon" onclick="showScheduleModal(${JSON.stringify(s).replace(/"/g,'&quot;')})">✏</button>
@@ -1199,7 +1212,7 @@ async function renderSchedule(el) {
 function showScheduleModal(item = null) {
   const defStart = item?.starts_at?.slice(0,16) || state.currentEvent?.starts_at?.slice(0,16) || '';
   showModal(item?'Editar ítem':'Nuevo ítem de agenda', `
-  <div class="form-group"><label class="form-label req">Título</label><input class="form-control" id="sf-title" value="${item?.title||''}" placeholder="Ceremonia, Cena, Rifa…"></div>
+  <div class="form-group"><label class="form-label req">Título</label><input class="form-control" id="sf-title" value="${esc(item?.title||'')}" placeholder="Ceremonia, Cena, Rifa…"></div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="sf-type">${['act:Acto','ceremony:Ceremonia','speech:Discurso','meal:Comida','raffle:Rifa','break:Descanso','custom:Personalizado'].map(x=>{const[v,l]=x.split(':');return`<option value="${v}" ${item?.type===v?'selected':''}>${l}</option>`;}).join('')}</select></div>
     <div></div>
@@ -1208,7 +1221,7 @@ function showScheduleModal(item = null) {
     <div class="form-group"><label class="form-label req">Hora inicio</label><input type="datetime-local" class="form-control" id="sf-start" value="${defStart}"></div>
     <div class="form-group"><label class="form-label">Hora fin</label><input type="datetime-local" class="form-control" id="sf-end" value="${item?.ends_at?.slice(0,16)||''}"></div>
   </div>
-  <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="sf-desc" placeholder="Descripción o instrucciones…" style="min-height:60px">${item?.description||''}</textarea></div>
+  <div class="form-group"><label class="form-label">Descripción</label><textarea class="form-control" id="sf-desc" placeholder="Descripción o instrucciones…" style="min-height:60px">${esc(item?.description||'')}</textarea></div>
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input type="checkbox" id="sf-pub" ${item?.is_public!==0?'checked':''}> Visible para invitados</label>`,
   [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
    {label:item?'Guardar':'Agregar',cls:'btn-primary',action:async()=>{
@@ -1239,9 +1252,9 @@ async function renderStreaming(el) {
   <div class="card" style="margin-bottom:14px">
     <div class="card-header"><div class="card-title">📡 Configuración de Streaming</div>${s?.is_live?'<span class="badge badge-lime">🔴 EN VIVO</span>':''}</div>
     <div class="form-group"><label class="form-label">Plataforma</label><select class="form-control" id="str-prov">${['youtube:YouTube Live','vimeo:Vimeo','custom:URL personalizada'].map(x=>{const[v,l]=x.split(':');return`<option value="${v}" ${s?.provider===v?'selected':''}>${l}</option>`;}).join('')}</select></div>
-    <div class="form-group"><label class="form-label">ID del stream (YouTube: ID del video)</label><input class="form-control" id="str-id" value="${s?.stream_id||''}" placeholder="dQw4w9WgXcQ"><div class="form-hint">Para YouTube: el código al final de youtube.com/watch?v=<strong>ESTE_ID</strong></div></div>
-    <div class="form-group"><label class="form-label">URL de embed personalizada</label><input class="form-control" id="str-url" value="${s?.embed_url||''}" placeholder="https://www.youtube.com/embed/…"></div>
-    <div class="form-group"><label class="form-label">URL de grabación (post-evento)</label><input class="form-control" id="str-rec" value="${s?.recording_url||''}" placeholder="https://…"></div>
+    <div class="form-group"><label class="form-label">ID del stream (YouTube: ID del video)</label><input class="form-control" id="str-id" value="${esc(s?.stream_id||'')}" placeholder="dQw4w9WgXcQ"><div class="form-hint">Para YouTube: el código al final de youtube.com/watch?v=<strong>ESTE_ID</strong></div></div>
+    <div class="form-group"><label class="form-label">URL de embed personalizada</label><input class="form-control" id="str-url" value="${esc(s?.embed_url||'')}" placeholder="https://www.youtube.com/embed/…"></div>
+    <div class="form-group"><label class="form-label">URL de grabación (post-evento)</label><input class="form-control" id="str-rec" value="${esc(s?.recording_url||'')}" placeholder="https://…"></div>
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:14px"><input type="checkbox" id="str-live" ${s?.is_live?'checked':''}> Streaming activo ahora</label>
     <button class="btn btn-primary" onclick="saveStreaming()">Guardar configuración</button>
   </div>
@@ -1249,7 +1262,7 @@ async function renderStreaming(el) {
   <div class="card">
     <div class="card-header"><div class="card-title">Vista previa</div></div>
     <div style="aspect-ratio:16/9;background:var(--bg3);border-radius:8px;overflow:hidden">
-      <iframe src="${s?.embed_url||(s?.provider==='youtube'?`https://www.youtube.com/embed/${s?.stream_id}?autoplay=0`:'')||''}" width="100%" height="100%" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+      <iframe src="${esc(s?.embed_url||(s?.provider==='youtube'?`https://www.youtube.com/embed/${encodeURIComponent(s?.stream_id||'')}?autoplay=0`:'')||'')}" width="100%" height="100%" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
     </div>
   </div>`:''}
   </div>`;
@@ -1268,18 +1281,30 @@ async function renderTeam(el) {
   const tb = document.getElementById('topbar-actions');
   if (tb) tb.innerHTML = `<button class="btn btn-primary" onclick="showTeamModal()">＋ Usuario</button>`;
   const { users } = await api('GET', '/auth/users');
-  el.innerHTML = `<div class="card" style="max-width:680px">
+  const isAdmin = state.user?.role === 'admin';
+  el.innerHTML = `<div class="card" style="max-width:760px">
     <div class="card-header"><div class="card-title">Usuarios del equipo</div></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th>${isAdmin?'<th></th>':''}</tr></thead>
       <tbody>${users.map(u=>`<tr>
-        <td><div style="font-weight:500">${u.name}</div></td>
-        <td style="font-size:12px;color:var(--muted2)">${u.email}</td>
-        <td><span class="badge ${u.role==='admin'?'badge-amber':u.role==='organizer'?'badge-blue':'badge-muted'}">${u.role}</span></td>
+        <td><div style="font-weight:500">${esc(u.name)}</div></td>
+        <td style="font-size:12px;color:var(--muted2)">${esc(u.email)}</td>
+        <td>${isAdmin
+          ? `<select class="form-control" style="padding:4px 8px;font-size:12px" onchange="updateTeamUser('${esc(u.id)}',{role:this.value})">
+              ${['admin','organizer','staff'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>`
+          : `<span class="badge ${u.role==='admin'?'badge-amber':u.role==='organizer'?'badge-blue':'badge-muted'}">${esc(u.role)}</span>`}</td>
         <td><span class="badge ${u.is_active?'badge-green':'badge-red'}">${u.is_active?'Activo':'Inactivo'}</span></td>
+        ${isAdmin?`<td><button class="btn btn-ghost btn-sm" onclick="updateTeamUser('${esc(u.id)}',{is_active:${u.is_active?'false':'true'}})">${u.is_active?'Desactivar':'Activar'}</button></td>`:''}
       </tr>`).join('')}
       </tbody></table></div>
   </div>`;
+}
+
+async function updateTeamUser(uid, body) {
+  if (body.is_active === false && !confirm('¿Desactivar este usuario? Perderá el acceso de inmediato.')) return;
+  try { await api('PATCH', `/auth/users/${encodeURIComponent(uid)}`, body); toast('Usuario actualizado'); }
+  catch (e) { toast(e.message, 'error'); }
+  renderTeam(document.getElementById('page-content'));
 }
 
 function showTeamModal() {
@@ -1306,11 +1331,11 @@ function renderLogin() {
     <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
     <div class="auth-sub">Inicia sesión en tu cuenta</div>
     <div id="auth-err"></div>
-    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="login-email" value="admin@demo.com" autocomplete="email"></div>
-    <div class="form-group"><label class="form-label">Contraseña</label><input type="password" class="form-control" id="login-pass" value="demo1234" autocomplete="current-password"></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="login-email" autocomplete="email"></div>
+    <div class="form-group"><label class="form-label">Contraseña</label><input type="password" class="form-control" id="login-pass" autocomplete="current-password"></div>
     <button class="btn btn-primary" style="width:100%;padding:10px;font-size:14px;margin-top:4px" id="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="auth-footer"><a onclick="doResetPassword()">¿Olvidaste tu contraseña?</a></div>
     <div class="auth-footer">¿No tienes cuenta? <a onclick="navigate('register')">Crear organización</a></div>
-    <div style="margin-top:14px;padding:9px 12px;background:var(--bg3);border-radius:7px;font-size:11px;color:var(--muted)">Demo: admin@demo.com / demo1234</div>
   </div></div>`;
 }
 
@@ -1339,42 +1364,47 @@ async function doLogin() {
   const btn = document.getElementById('login-btn');
   if (btn) { btn.disabled=true; btn.innerHTML='<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0 auto"></div>'; }
   try {
-    const r = await api('POST', '/auth/login', { email, password });
-    saveAuth(r.token, r.user);
+    await EvAuth.signIn(email, password);
+    await loadMe();
     navigate('events');
   } catch(e) {
-    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${esc(e.message)}</div>`;
     if (btn) { btn.disabled=false; btn.innerHTML='Entrar'; }
   }
+}
+
+async function doResetPassword() {
+  const email = document.getElementById('login-email')?.value?.trim();
+  const box = document.getElementById('auth-err');
+  if (!email) { box.innerHTML = '<div class="alert alert-error">✕ Escribe tu email arriba y vuelve a pulsar</div>'; return; }
+  try {
+    await EvAuth.resetPassword(email);
+  } catch (e) { /* no revelar si el email existe */ }
+  box.innerHTML = '<div class="alert alert-success">✓ Si el email está registrado, recibirás un enlace para restablecer tu contraseña.</div>';
 }
 
 async function doRegister() {
   const body = { org_name: document.getElementById('reg-org')?.value?.trim(), name: document.getElementById('reg-name')?.value?.trim(), email: document.getElementById('reg-email')?.value?.trim(), password: document.getElementById('reg-pass')?.value };
   if (!body.org_name||!body.name||!body.email||!body.password) return document.getElementById('auth-err').innerHTML='<div class="alert alert-error">✕ Completa todos los campos</div>';
   try {
-    const r = await api('POST', '/auth/register', body);
-    saveAuth(r.token, r.user);
+    await api('POST', '/auth/register', body);
+    await EvAuth.signIn(body.email, body.password);
+    await loadMe();
     navigate('events');
   } catch(e) {
-    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    document.getElementById('auth-err').innerHTML = `<div class="alert alert-error">✕ ${esc(e.message)}</div>`;
   }
 }
 
 // ══════════════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════════════
-if (initAuth()) {
-  // Re-verify token is still valid
-  api('GET', '/auth/me').then(r => {
-    state.user = r.user; state.tenant = r.user.tenant;
-    localStorage.setItem('ev_user', JSON.stringify(r.user));
-    navigate('events');
-  }).catch(() => {
-    logout();
-  });
-} else {
-  navigate('login');
-}
+EvAuth.init().then(async auth => {
+  if (!auth.currentUser) return navigate('login');
+  try { await loadMe(); navigate('events'); } catch (e) { logout(); }
+}).catch(() => {
+  document.getElementById('root').innerHTML = '<div class="empty"><div class="empty-text">No se pudo iniciar la aplicación. Recarga la página.</div></div>';
+});
 
 // ── PHOTOS ──────────────────────────────────────────────────
 async function renderPhotos(el) {
@@ -1445,12 +1475,12 @@ async function renderPhotos(el) {
           ${photos.map((p, i) => `
           <div style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg3);aspect-ratio:1" id="photo-item-${p.id}">
             ${p.thumb_data
-              ? `<img src="${p.thumb_data}" alt="${p.caption||''}" style="width:100%;height:100%;object-fit:cover">`
+              ? `<img src="${p.thumb_data}" alt="${esc(p.caption||'')}" style="width:100%;height:100%;object-fit:cover">`
               : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>`}
             <!-- Overlay -->
             <div style="position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px" 
                  onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='0'">
-              <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editPhotoCaption('${p.id}','${(p.caption||'').replace(/'/g,"\\'")}')">✏ Caption</button>
+              <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editPhotoCaption('${p.id}',${jsArg(p.caption||'')})">✏ Caption</button>
               <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePhoto('${p.id}')">✕ Eliminar</button>
             </div>
             <!-- Visibility badge -->
@@ -1461,7 +1491,7 @@ async function renderPhotos(el) {
         </div>`}
     </div>`;
   } catch(e) {
-    el.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+    el.innerHTML = `<div class="alert alert-error">Error: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1560,7 +1590,7 @@ function editPhotoCaption(photoId, currentCaption) {
 function showGallerySettings() {
   showModal('Configurar galería', `
   <div class="form-group"><label class="form-label">Título de la galería</label>
-    <input class="form-control" id="gs-title" placeholder="${state.currentEvent?.name} — Fotos"></div>
+    <input class="form-control" id="gs-title" placeholder="${esc(state.currentEvent?.name)} — Fotos"></div>
   <div class="form-group"><label class="form-label">Descripción</label>
     <textarea class="form-control" id="gs-desc" placeholder="Descripción para los invitados…" style="min-height:64px"></textarea></div>
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:12px">
@@ -1596,7 +1626,7 @@ async function renderBudget(el) {
   try {
     const { expenses, summary } = await api('GET', `/events/${state.currentEvent.id}/expenses`);
     renderBudgetPage(el, summary, expenses);
-  } catch(e) { el.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`; }
+  } catch(e) { el.innerHTML = `<div class="alert alert-error">Error: ${esc(e.message)}</div>`; }
 }
 
 function renderBudgetPage(el, s, expenses) {
@@ -1655,7 +1685,7 @@ function renderBudgetPage(el, s, expenses) {
             <span class="color-dot" style="background:${c.color_hex};width:10px;height:10px;flex-shrink:0"></span>
             <div style="flex:1;min-width:0">
               <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-                <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</span>
+                <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span>
                 <span style="color:var(--muted);white-space:nowrap;margin-left:6px">${fmtMoney(c.spent,cur)} / ${fmtMoney(c.allocated,cur)}</span>
               </div>
               ${c.allocated > 0 ? `<div class="progress" style="height:4px"><div class="progress-bar" style="width:${catPct}%;background:${c.color_hex}"></div></div>` : ''}
@@ -1724,11 +1754,11 @@ function renderExpensesRows(expenses, cur) {
     const [sc, sl] = statusMap[e.status] || ['badge-muted', e.status];
     return `<tr>
       <td>
-        <div style="font-weight:500;font-size:13px">${e.description}</div>
+        <div style="font-weight:500;font-size:13px">${esc(e.description)}</div>
         ${e.notes ? `<div style="font-size:11px;color:var(--muted)">${e.notes.slice(0,60)}</div>` : ''}
       </td>
-      <td style="font-size:12px;color:var(--muted2)">${e.vendor_name||'—'}</td>
-      <td>${e.category_name ? `<span style="display:inline-flex;align-items:center;gap:4px"><span class="color-dot" style="background:${e.category_color||'#6366f1'}"></span><span style="font-size:12px">${e.category_name}</span></span>` : '—'}</td>
+      <td style="font-size:12px;color:var(--muted2)">${esc(e.vendor_name||'—')}</td>
+      <td>${e.category_name ? `<span style="display:inline-flex;align-items:center;gap:4px"><span class="color-dot" style="background:${e.category_color||'#6366f1'}"></span><span style="font-size:12px">${esc(e.category_name)}</span></span>` : '—'}</td>
       <td style="font-weight:600;white-space:nowrap">${fmtMoney(e.amount, cur)}</td>
       <td><span class="badge ${sc}">${sl}</span></td>
       <td style="font-size:11px;color:var(--muted)">${e.expense_date ? new Date(e.expense_date).toLocaleDateString('es',{day:'numeric',month:'short'}) : '—'}</td>
@@ -1778,7 +1808,7 @@ function showBudgetModal() {
 function showCategoryModal(cat = null) {
   const colors = ['#b8ff35','#3b82f6','#a78bfa','#f59e0b','#ef4444','#10b981','#ec4899','#06b6d4','#f97316'];
   showModal(cat?'Editar categoría':'Nueva categoría de gasto', `
-  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="cf-name" value="${cat?.name||''}" placeholder="Catering, Decoración, Música…"></div>
+  <div class="form-group"><label class="form-label req">Nombre</label><input class="form-control" id="cf-name" value="${esc(cat?.name||'')}" placeholder="Catering, Decoración, Música…"></div>
   <div class="form-group"><label class="form-label">Monto asignado</label><input type="number" class="form-control" id="cf-alloc" value="${cat?.allocated||''}" placeholder="0.00" step="0.01" min="0"></div>
   <div class="form-group"><label class="form-label">Color</label>
     <div style="display:flex;gap:7px;flex-wrap:wrap">
@@ -1807,7 +1837,7 @@ async function showExpenseModal(exp = null) {
   const vends = vendorsData.vendors || [];
 
   showModal(exp?'Editar gasto':'Nuevo gasto', `
-  <div class="form-group"><label class="form-label req">Descripción</label><input class="form-control" id="ef-desc" value="${exp?.description||''}" placeholder="Pago a proveedor, compra de materiales…"></div>
+  <div class="form-group"><label class="form-label req">Descripción</label><input class="form-control" id="ef-desc" value="${esc(exp?.description||'')}" placeholder="Pago a proveedor, compra de materiales…"></div>
   <div class="form-row">
     <div class="form-group"><label class="form-label req">Monto</label><input type="number" class="form-control" id="ef-amount" value="${exp?.amount||''}" placeholder="0.00" step="0.01" min="0"></div>
     <div class="form-group"><label class="form-label">Moneda</label>
@@ -1820,13 +1850,13 @@ async function showExpenseModal(exp = null) {
     <div class="form-group"><label class="form-label">Categoría</label>
       <select class="form-control" id="ef-cat">
         <option value="">Sin categoría</option>
-        ${cats.map(c=>`<option value="${c.id}" ${exp?.category_id===c.id?'selected':''}>${c.name}</option>`).join('')}
+        ${cats.map(c=>`<option value="${c.id}" ${exp?.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
       </select>
     </div>
     <div class="form-group"><label class="form-label">Proveedor</label>
       <select class="form-control" id="ef-vendor">
         <option value="">Sin proveedor</option>
-        ${vends.map(v=>`<option value="${v.id}" ${exp?.vendor_id===v.id?'selected':''}>${v.name}</option>`).join('')}
+        ${vends.map(v=>`<option value="${v.id}" ${exp?.vendor_id===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}
       </select>
     </div>
   </div>
@@ -1845,9 +1875,9 @@ async function showExpenseModal(exp = null) {
   </div>
   <div class="form-row">
     <div class="form-group"><label class="form-label">Fecha del gasto</label><input type="date" class="form-control" id="ef-date" value="${exp?.expense_date?.slice(0,10)||new Date().toISOString().slice(0,10)}"></div>
-    <div class="form-group"><label class="form-label">Referencia / Folio</label><input class="form-control" id="ef-ref" value="${exp?.receipt_ref||''}" placeholder="Folio, número de recibo…"></div>
+    <div class="form-group"><label class="form-label">Referencia / Folio</label><input class="form-control" id="ef-ref" value="${esc(exp?.receipt_ref||'')}" placeholder="Folio, número de recibo…"></div>
   </div>
-  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="ef-notes" style="min-height:56px" placeholder="Notas adicionales…">${exp?.notes||''}</textarea></div>`,
+  <div class="form-group"><label class="form-label">Notas</label><textarea class="form-control" id="ef-notes" style="min-height:56px" placeholder="Notas adicionales…">${esc(exp?.notes||'')}</textarea></div>`,
   [{label:'Cancelar',cls:'btn-ghost',action:closeModal},
    {label:exp?'Guardar':'Registrar gasto',cls:'btn-primary',action:async()=>{
     const body={description:v('ef-desc'),amount:parseFloat(v('ef-amount')),currency:vs('ef-currency'),category_id:vs('ef-cat')||null,vendor_id:vs('ef-vendor')||null,status:vs('ef-status'),payment_method:vs('ef-method')||null,receipt_ref:v('ef-ref')||null,notes:v('ef-notes')||null,expense_date:v('ef-date')};

@@ -134,7 +134,7 @@ from urllib.parse import quote as _quote
 
 
 def _media_key() -> bytes:
-    secret = current_app.config['APP'].jwt_secret.encode()
+    secret = current_app.config['APP'].signing_secret.encode()
     return _hmac.new(secret, b'eventos-media-v1', _hashlib.sha256).digest()
 
 

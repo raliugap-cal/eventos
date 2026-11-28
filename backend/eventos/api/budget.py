@@ -1,12 +1,13 @@
 """Presupuesto y gastos.
 
-Montos: se guardan como número redondeado a 2 decimales (igual que v1).
-Para contabilidad estricta conviene migrar a enteros en centavos.
+Montos: se guardan como ENTEROS en centavos (*_cents) y se convierten con
+Decimal; la API los expone en unidades (amount, allocated, total_budget) para
+el frontend. Así las sumas nunca acumulan error de punto flotante.
 """
 from flask import Blueprint, g, request
 
 from .. import db
-from ..http import ApiError, as_number, as_opt_int, body, clean, clean_color, ok
+from ..http import ApiError, as_opt_int, body, clean, clean_color, from_cents, ok, to_cents
 from ..security import require_auth, tenant_id
 from ..utils import new_id, now_iso
 
@@ -15,8 +16,32 @@ bp = Blueprint('budget', __name__)
 EXPENSE_STATUSES = ('pending', 'approved', 'paid', 'cancelled')
 
 
-def _sum(items):
-    return round(sum(float(x.get('amount') or 0) for x in items), 2)
+def _sum_cents(items) -> int:
+    return sum(int(x.get('amount_cents') or 0) for x in items)
+
+
+def _sum(items) -> float:
+    return from_cents(_sum_cents(items))
+
+
+def ser_expense(x: dict) -> dict:
+    out = db.without(x, 'amount_cents')
+    out['amount'] = from_cents(x.get('amount_cents'))
+    return out
+
+
+def ser_category(c: dict) -> dict:
+    out = db.without(c, 'allocated_cents')
+    out['allocated'] = from_cents(c.get('allocated_cents'))
+    return out
+
+
+def ser_budget(b: dict | None):
+    if not b:
+        return None
+    out = db.without(b, 'total_budget_cents')
+    out['total_budget'] = from_cents(b.get('total_budget_cents'))
+    return out
 
 
 def budget_summary(eid, expenses=None):
@@ -25,27 +50,31 @@ def budget_summary(eid, expenses=None):
         expenses = db.list_docs(db.sub(eid, 'expenses'))
     cats = sorted(db.list_docs(db.sub(eid, 'budget_categories')), key=lambda c: c.get('sort_order') or 0)
     active = [x for x in expenses if x.get('status') != 'cancelled']
-    total_budget = float((budget or {}).get('total_budget') or 0)
-    total_spent = _sum(active)
+    budget_c = int((budget or {}).get('total_budget_cents') or 0)
+    spent_c = _sum_cents(active)
+    out_cats = []
     for c in cats:
-        c['event_id'] = eid
-        c['spent'] = _sum(x for x in active if x.get('category_id') == c['id'])
+        sc = ser_category(c)
+        sc['event_id'] = eid
+        sc['spent'] = _sum(x for x in active if x.get('category_id') == c['id'])
+        out_cats.append(sc)
+    b = ser_budget(budget)
     return {
-        'budget': {**budget, 'event_id': eid} if budget else None,
-        'total_budget': total_budget, 'total_spent': total_spent,
+        'budget': {**b, 'event_id': eid} if b else None,
+        'total_budget': from_cents(budget_c), 'total_spent': from_cents(spent_c),
         'total_paid': _sum(x for x in expenses if x.get('status') == 'paid'),
         'total_pending': _sum(x for x in expenses if x.get('status') == 'pending'),
-        'remaining': round(total_budget - total_spent, 2),
-        'pct_used': round(total_spent / total_budget * 100, 1) if total_budget > 0 else 0,
-        'categories': cats, 'currency': (budget or {}).get('currency', 'MXN'),
+        'remaining': from_cents(budget_c - spent_c),
+        'pct_used': round(spent_c / budget_c * 100, 1) if budget_c > 0 else 0,
+        'categories': out_cats, 'currency': (budget or {}).get('currency', 'MXN'),
     }
 
 
-def vendor_spent(eid, event_vendor: dict) -> float:
-    """El original sólo sumaba gastos con event_vendor_id, pero el frontend
-    registra gastos con vendor_id: el "gastado" siempre salía 0. Se suman ambos."""
+def vendor_spent_cents(eid, event_vendor: dict) -> int:
+    """Suma gastos ligados por event_vendor_id o por vendor_id (el frontend
+    registra con vendor_id; el original sólo miraba event_vendor_id y daba 0)."""
     expenses = db.list_docs(db.sub(eid, 'expenses'))
-    return _sum(x for x in expenses if x.get('status') != 'cancelled' and (
+    return _sum_cents(x for x in expenses if x.get('status') != 'cancelled' and (
         x.get('event_vendor_id') == event_vendor['id'] or x.get('vendor_id') == event_vendor.get('vendor_id')))
 
 
@@ -64,7 +93,7 @@ def put_budget(eid):
     ref = db.sub(eid, 'config').document('budget')
     cur = db.get_doc(ref) or {}
     now = now_iso()
-    ref.set({'tenant_id': tenant_id(), 'total_budget': round(as_number(d.get('total_budget'), 0, 'total_budget'), 2),
+    ref.set({'tenant_id': tenant_id(), 'total_budget_cents': to_cents(d.get('total_budget'), 'total_budget'),
              'currency': clean(d.get('currency'), 3) or 'MXN', 'notes': clean(d.get('notes'), 2000),
              'created_by': cur.get('created_by', g.user['id']), 'created_at': cur.get('created_at', now),
              'updated_at': now})
@@ -78,7 +107,7 @@ def _category_fields(d, cur=None):
         raise ApiError('MISSING_FIELDS', 'name requerido')
     return {
         'name': name,
-        'allocated': round(as_number(d.get('allocated'), 0, 'allocated'), 2) if 'allocated' in d else cur.get('allocated', 0),
+        'allocated_cents': to_cents(d.get('allocated'), 'allocated') if 'allocated' in d else cur.get('allocated_cents', 0),
         'color_hex': clean_color(d.get('color_hex')) if 'color_hex' in d else cur.get('color_hex', '#6366f1'),
         'sort_order': (as_opt_int(d.get('sort_order'), 'sort_order') or 0) if 'sort_order' in d else cur.get('sort_order', 0),
     }
@@ -91,7 +120,7 @@ def create_category(eid):
     cat = {**_category_fields(body()), 'created_at': now_iso()}
     cid = new_id()
     db.sub(eid, 'budget_categories').document(cid).set(cat)
-    return ok({'category': {'id': cid, 'event_id': eid, **cat}}, 201)
+    return ok({'category': ser_category({'id': cid, 'event_id': eid, **cat})}, 201)
 
 
 @bp.put('/events/<eid>/budget/categories/<cid>')
@@ -104,7 +133,7 @@ def update_category(eid, cid):
         raise ApiError('NOT_FOUND', 'Categoría no encontrada', 404)
     upd = _category_fields(body(), cur)
     ref.update(upd)
-    return ok({'category': {**cur, **upd, 'event_id': eid}})
+    return ok({'category': ser_category({**cur, **upd, 'event_id': eid})})
 
 
 @bp.delete('/events/<eid>/budget/categories/<cid>')
@@ -130,7 +159,7 @@ def _expense_fields(eid, d, cur=None):
     if 'amount' in d or not cur:
         if d.get('amount') is None or d.get('amount') == '':
             raise ApiError('MISSING_FIELDS', 'description y amount requeridos')
-        out['amount'] = round(as_number(d.get('amount')), 2)
+        out['amount_cents'] = to_cents(d.get('amount'))
     if 'category_id' in d:
         cid = d.get('category_id') or None
         if cid and (not db.safe_id(cid) or not db.sub(eid, 'budget_categories').document(cid).get().exists):
@@ -169,7 +198,7 @@ def _with_joins(eid, expenses):
         v = vendors.get(x.get('vendor_id')) or {}
         x.update({'event_id': eid, 'category_name': c.get('name'), 'category_color': c.get('color_hex'),
                   'vendor_name': v.get('name'), 'vendor_service': v.get('service_type')})
-    return expenses
+    return [ser_expense(x) for x in expenses]
 
 
 @bp.get('/events/<eid>/expenses')
@@ -215,7 +244,7 @@ def update_expense(eid, xid):
     ref, cur = _expense_or_404(eid, xid)
     upd = {**_expense_fields(eid, body(), cur), 'updated_at': now_iso()}  # parcial: no resetea status
     ref.update(upd)
-    return ok({'expense': {**cur, **upd, 'event_id': eid}, 'summary': budget_summary(eid)})
+    return ok({'expense': ser_expense({**cur, **upd, 'event_id': eid}), 'summary': budget_summary(eid)})
 
 
 @bp.delete('/events/<eid>/expenses/<xid>')

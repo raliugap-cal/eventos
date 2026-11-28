@@ -25,5 +25,5 @@ jobs:
           node-version: "22"
       - run: pip install -r requirements-dev.txt ruff
       - run: ruff check --select F,E9 eventos scripts tests
-      - name: Pruebas contra el emulador de Firestore
-        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-eventos "python -m pytest -q"
+      - name: Pruebas contra los emuladores de Firestore y Auth
+        run: npx --yes firebase-tools@13 emulators:exec --only firestore,auth --project demo-eventos "python -m pytest -q"

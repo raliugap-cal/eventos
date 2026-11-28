@@ -258,6 +258,14 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 const params = new URLSearchParams(location.search);
 const EVENT_ID = params.get('e') || '';
 let QR_TOKEN = params.get('t') || localStorage.getItem('ev_qr_token') || '';
@@ -325,7 +333,7 @@ async function init() {
       await tryUnlockPhotos(QR_TOKEN, false);
     }
   } catch(e) {
-    document.getElementById('hero-title').innerHTML = `<span style="color:white">Error: ${e.message}</span>`;
+    document.getElementById('hero-title').innerHTML = `<span style="color:white">Error: ${esc(e.message)}</span>`;
   }
 }
 
@@ -340,8 +348,8 @@ function renderHero() {
 
   const meta = [];
   if (dateStr) meta.push(`📅 ${dateStr}${timeStr ? ` · ${timeStr}` : ''}`);
-  if (ev.venue_name) meta.push(`📍 ${ev.venue_name}${ev.city ? `, ${ev.city}` : ''}`);
-  document.getElementById('hero-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+  if (ev.venue_name) meta.push(`📍 ${esc(ev.venue_name)}${ev.city ? `, ${esc(ev.city)}` : ''}`);
+  document.getElementById('hero-meta').innerHTML = meta.map(m => `<span>${esc(m)}</span>`).join('');
 
   const statusMap = { live: ['tag-live','● EN VIVO'], published: ['tag-pub','Próximo'], ended: ['tag-end','Finalizado'] };
   const [sc, sl] = statusMap[ev.status] || ['tag-pub', ev.status];
@@ -383,7 +391,7 @@ function renderAbout() {
         <div class="schedule-item" style="padding:12px 18px">
           <div class="sched-icon">${icons[s.type]||'•'}</div>
           <div class="schedule-time">${fmtTime(new Date(s.starts_at))}</div>
-          <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+          <div class="schedule-body"><h4>${esc(s.title)}</h4>${s.description?`<p>${esc(s.description)}</p>`:''}</div>
         </div>`).join('')}
       </div>
     </div>`;
@@ -391,12 +399,12 @@ function renderAbout() {
 
   document.getElementById('about-content').innerHTML = `
   ${ev.description||ev.gallery_desc ? `
-  <div class="about-desc">${ev.description || ev.gallery_desc}</div>` : ''}
+  <div class="about-desc">${esc(ev.description || ev.gallery_desc)}</div>` : ''}
 
   <div class="detail-grid">
     ${dateStart ? `<div class="detail-item"><div class="detail-label">Fecha</div><div class="detail-value">${fmtDate(dateStart)}</div><div class="detail-sub">${fmtTime(dateStart)}${dateEnd?` — ${fmtTime(dateEnd)}`:''}</div></div>` : ''}
-    ${ev.venue_name ? `<div class="detail-item"><div class="detail-label">Lugar</div><div class="detail-value">${ev.venue_name}</div><div class="detail-sub">${ev.city||''}</div></div>` : ''}
-    ${ev.venue_address ? `<div class="detail-item" style="grid-column:span 2"><div class="detail-label">Dirección</div><div class="detail-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div>` : ''}
+    ${ev.venue_name ? `<div class="detail-item"><div class="detail-label">Lugar</div><div class="detail-value">${esc(ev.venue_name)}</div><div class="detail-sub">${esc(ev.city||'')}</div></div>` : ''}
+    ${ev.venue_address ? `<div class="detail-item" style="grid-column:span 2"><div class="detail-label">Dirección</div><div class="detail-value" style="font-size:13px;font-weight:400">${esc(ev.venue_address)}</div></div>` : ''}
   </div>
 
   ${schedHtml}
@@ -420,9 +428,9 @@ function renderStream() {
   if (s?.embed_url) {
     embedUrl = s.embed_url;
   } else if (s?.stream_id && s?.provider === 'youtube') {
-    embedUrl = `https://www.youtube.com/embed/${s.stream_id}?autoplay=1&rel=0`;
+    embedUrl = `https://www.youtube.com/embed/${esc(s.stream_id)}?autoplay=1&rel=0`;
   } else if (s?.stream_id && s?.provider === 'vimeo') {
-    embedUrl = `https://player.vimeo.com/video/${s.stream_id}?autoplay=1`;
+    embedUrl = `https://player.vimeo.com/video/${esc(s.stream_id)}?autoplay=1`;
   }
 
   const isLive = ev?.status === 'live' && s?.is_live;
@@ -451,7 +459,7 @@ function renderStream() {
 
   el.innerHTML = `
   <div class="stream-container">
-    ${finalUrl ? `<iframe class="stream-iframe" src="${finalUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
+    ${finalUrl ? `<iframe class="stream-iframe" src="${esc(finalUrl)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
     : `<div class="stream-placeholder"><span class="stream-placeholder-icon">📡</span><span class="stream-placeholder-text">Streaming no disponible</span></div>`}
   </div>
   <div class="stream-info">
@@ -473,7 +481,7 @@ function renderStreamSchedule() {
     <div class="schedule-item">
       <div class="sched-icon">${icons[s.type]||'•'}</div>
       <div class="schedule-time">${new Date(s.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</div>
-      <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+      <div class="schedule-body"><h4>${esc(s.title)}</h4>${s.description?`<p>${esc(s.description)}</p>`:''}</div>
     </div>`).join('')}
   </div>`;
 }
@@ -516,7 +524,7 @@ async function renderPhotos() {
     const badge = document.getElementById('photos-count');
     if (data.total_count > 0) { badge.textContent = data.total_count; badge.style.display = 'inline-flex'; }
   } catch(e) {
-    el.innerHTML = `<div class="loading-block"><span>Error cargando galería: ${e.message}</span></div>`;
+    el.innerHTML = `<div class="loading-block"><span>Error cargando galería: ${esc(e.message)}</span></div>`;
   }
 }
 
@@ -595,9 +603,9 @@ function renderUnlockedGallery(photos) {
   <div class="gallery-grid" id="gallery-grid">
     ${photos.map((p,i) => `
     <div class="gallery-item" onclick="openLB(${i})">
-      ${p.thumb_data ? `<img src="${p.thumb_data}" alt="${p.caption||''}" loading="lazy">` : `<div style="height:120px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>`}
+      ${p.thumb_data ? `<img src="${p.thumb_data}" alt="${esc(p.caption||'')}" loading="lazy">` : `<div style="height:120px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>`}
       <div class="gallery-item-overlay">
-        <button class="dl-btn" onclick="event.stopPropagation();dlPhoto('${p.id}','${p.filename||'foto.jpg'}')" title="Descargar">⬇</button>
+        <button class="dl-btn" onclick="event.stopPropagation();dlPhoto('${p.id}','${esc(p.filename||'foto.jpg')}')" title="Descargar">⬇</button>
       </div>
     </div>`).join('')}
   </div>`;
@@ -625,8 +633,8 @@ function renderSidebar() {
   <div class="sidebar-card">
     <div class="sidebar-card-title">Detalles del evento</div>
     ${dateStr ? `<div class="info-row"><div class="info-icon">📅</div><div class="info-body"><div class="info-label">Fecha y hora</div><div class="info-value">${dateStr}</div><div class="info-sub">${timeStr}</div></div></div>` : ''}
-    ${ev.venue_name ? `<div class="info-row"><div class="info-icon">📍</div><div class="info-body"><div class="info-label">Lugar</div><div class="info-value">${ev.venue_name}</div><div class="info-sub">${ev.city||''}</div></div></div>` : ''}
-    ${ev.venue_address ? `<div class="info-row"><div class="info-icon">🗺</div><div class="info-body"><div class="info-label">Dirección</div><div class="info-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div></div>` : ''}
+    ${ev.venue_name ? `<div class="info-row"><div class="info-icon">📍</div><div class="info-body"><div class="info-label">Lugar</div><div class="info-value">${esc(ev.venue_name)}</div><div class="info-sub">${esc(ev.city||'')}</div></div></div>` : ''}
+    ${ev.venue_address ? `<div class="info-row"><div class="info-icon">🗺</div><div class="info-body"><div class="info-label">Dirección</div><div class="info-value" style="font-size:13px;font-weight:400">${esc(ev.venue_address)}</div></div></div>` : ''}
     ${ev.photo_count > 0 ? `<div class="info-row"><div class="info-icon">📸</div><div class="info-body"><div class="info-label">Galería de fotos</div><div class="info-value">${ev.photo_count} fotos</div><div class="info-sub">Acceso con QR de invitado</div></div></div>` : ''}
   </div>
 

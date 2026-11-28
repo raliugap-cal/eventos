@@ -56,6 +56,14 @@ body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--white);mi
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 const params = new URLSearchParams(window.location.search);
 const token = params.get('t');
 
@@ -71,7 +79,7 @@ async function load() {
     const data = await r.json();
 
     if (!data.valid) {
-      root.innerHTML = `<div class="error-state"><div class="error-icon">❌</div><div class="error-msg">QR no válido</div><div style="font-size:13px;color:var(--muted)">${data.reason || 'Este código no es válido'}</div></div>`;
+      root.innerHTML = `<div class="error-state"><div class="error-icon">❌</div><div class="error-msg">QR no válido</div><div style="font-size:13px;color:var(--muted)">${esc(data.reason || 'Este código no es válido')}</div></div>`;
       return;
     }
 
@@ -92,19 +100,19 @@ async function load() {
     root.innerHTML = `
     <div class="qr-wrap">
       ${qrImg ? `<img src="${qrImg}" class="qr-img" alt="Tu QR">` : `<div style="width:200px;height:200px;border-radius:12px;border:2px solid var(--border2);background:var(--surface);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:48px">📱</div>`}
-      <div class="guest-name">${data.guest_name || 'Invitado'}</div>
+      <div class="guest-name">${esc(data.guest_name || 'Invitado')}</div>
       <div style="margin:8px 0 20px">${statusBadge}</div>
       <div style="text-align:left;border-top:1px solid var(--border);padding-top:16px">
-        ${data.event_name ? `<div class="info-row"><span class="info-label">Evento</span><span class="info-val">${data.event_name}</span></div>` : ''}
-        ${data.venue ? `<div class="info-row"><span class="info-label">Lugar</span><span class="info-val">${data.venue}</span></div>` : ''}
+        ${data.event_name ? `<div class="info-row"><span class="info-label">Evento</span><span class="info-val">${esc(data.event_name)}</span></div>` : ''}
+        ${data.venue ? `<div class="info-row"><span class="info-label">Lugar</span><span class="info-val">${esc(data.venue)}</span></div>` : ''}
         ${data.starts_at ? `<div class="info-row"><span class="info-label">Fecha</span><span class="info-val">${new Date(data.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>` : ''}
-        ${data.zone ? `<div class="info-row"><span class="info-label">Zona</span><span class="info-val">📍 ${data.zone}</span></div>` : ''}
-        ${data.allergies?.length ? `<div class="info-row"><span class="info-label">Alergias</span><div>${data.allergies.map(a=>`<span class="allergy-chip">⚠ ${a}</span>`).join('')}</div></div>` : ''}
+        ${data.zone ? `<div class="info-row"><span class="info-label">Zona</span><span class="info-val">📍 ${esc(data.zone)}</span></div>` : ''}
+        ${data.allergies?.length ? `<div class="info-row"><span class="info-label">Alergias</span><div>${data.allergies.map(a=>`<span class="allergy-chip">⚠ ${esc(a)}</span>`).join('')}</div></div>` : ''}
       </div>
       ${!data.is_used ? '<button class="download-btn" onclick="downloadPage()">⬇ Guardar como imagen</button>' : '<div style="margin-top:16px;font-size:13px;color:var(--muted);text-align:center">Tu entrada ya fue registrada. ¡Disfruta el evento!</div>'}
     </div>`;
   } catch(e) {
-    root.innerHTML = `<div class="error-state"><div class="error-icon">⚠</div><div class="error-msg">Error cargando acceso</div><div style="font-size:13px;color:var(--muted)">${e.message}</div></div>`;
+    root.innerHTML = `<div class="error-state"><div class="error-icon">⚠</div><div class="error-msg">Error cargando acceso</div><div style="font-size:13px;color:var(--muted)">${esc(e.message)}</div></div>`;
   }
 }
 

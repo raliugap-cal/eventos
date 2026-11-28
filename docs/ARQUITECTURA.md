@@ -1,4 +1,4 @@
-# Arquitectura de EventOS v2
+# Arquitectura de EventOS
 
 ## 1. Vista general
 
@@ -11,15 +11,21 @@
                 │  /api/** ──rewrite──┐        │  + caché de miniaturas y
                 └─────────────────────┼────────┘    endpoints públicos
                                       ▼
-                ┌──────────────────────────────┐
-                │ Cloud Run: eventos-api       │  Flask + gunicorn
-                │ cuenta de servicio dedicada  │  escala 0..N instancias
-                └───────┬───────────────┬──────┘
-                        │               │
-           ┌────────────▼───┐   ┌───────▼────────────┐   ┌────────────────┐
-           │ Cloud Firestore│   │ Cloud Storage      │   │ Secret Manager │
-           │ (datos)        │   │ (fotos, privado)   │   │ (JWT_SECRET)   │
-           └────────────────┘   └────────────────────┘   └────────────────┘
+     login (SDK) ┌─────────────────────────┐
+  ┌─────────────►│ Firebase Authentication │  contraseñas, bloqueo por intentos,
+  │              └────────────┬────────────┘  recuperación de contraseña
+  │                ID token   │ verificación de firma
+  │                           ▼
+  │             ┌──────────────────────────────┐
+  │             │ Cloud Run: eventos-api       │  Flask + gunicorn
+  │             │ cuenta de servicio dedicada  │  escala 0..N instancias
+  │             └───────┬───────────────┬──────┘
+  │                     │               │
+  │        ┌────────────▼───┐   ┌───────▼────────────┐   ┌────────────────┐
+  │        │ Cloud Firestore│   │ Cloud Storage      │   │ Secret Manager │
+  │        │ (datos)        │   │ (fotos, privado)   │   │ (SIGNING_SECRET)│
+  │        └────────────────┘   └────────────────────┘   └────────────────┘
+  └── navegador (app.html)
 ```
 
 **Por qué así:**
@@ -30,15 +36,31 @@
   contenedor la corre tal cual, sin reescribir en funciones sueltas, y escala a cero.
 - **Firestore sólo accesible desde la API.** Las reglas niegan todo a clientes. Toda la
   autorización (tenant, roles) vive en un solo lugar: el backend.
-- **Cuenta de servicio dedicada** con `datastore.user` + `storage.objectAdmin` sólo sobre el
-  bucket + lectura de un secreto. No se usa la cuenta por defecto (rol Editor).
+- **Cuenta de servicio dedicada** con `datastore.user`, `firebaseauth.admin`,
+  `storage.objectAdmin` sólo sobre el bucket y lectura de un secreto. No se usa la cuenta por
+  defecto (rol Editor).
+
+## 1.1 Autenticación y autorización
+
+- **Firebase Authentication** guarda las credenciales. El backend nunca ve ni almacena
+  contraseñas. Firebase aporta bloqueo por intentos fallidos y correo de recuperación.
+- El navegador manda el **ID token** (vida de 1 h, renovado por el SDK). La API verifica su
+  firma con las llaves públicas de Google (`firebase-admin`).
+- **Tenant y rol** viven en `users/{uid}` de Firestore, no en el token. Se consultan en cada
+  request (caché de 30 s por instancia). Así un cambio de rol o una desactivación se aplican en
+  ≤ 30 s sin esperar a que expire el token.
+- **Desactivar** a un usuario: perfil `is_active=0`, cuenta deshabilitada en Firebase Auth,
+  refresh tokens revocados y `tokens_valid_after`, para que un token viejo no reviva si se
+  reactiva la cuenta. Siempre debe quedar un admin activo.
+- Alta de organización y de miembros del equipo: la API crea la cuenta con el Admin SDK. Si
+  falla la escritura del perfil, la cuenta se borra para no dejar cuentas huérfanas.
 
 ## 2. Modelo de datos (Firestore)
 
 ```
 tenants/{tenantId}
-users/{userId}                    tenant_id, email, password_hash, role, is_active
-user_emails/{email}               índice de unicidad global de email (create() atómico)
+users/{uid}                       perfil: tenant_id, email, name, role, is_active (uid = Firebase Auth)
+rate_limits/{hash}                contadores del límite de tasa (TTL automático)
 vendors/{vendorId}                tenant_id, ...
 qr_tokens/{token}                 guest_id, event_id, tenant_id, is_used → búsqueda O(1) al escanear
 events/{eventId}                  tenant_id, status, deleted_at, show_on_landing, ...
@@ -98,22 +120,26 @@ provocaba bloqueos de ~20 s y rechazos masivos.
    - Imagen completa: URL firmada (HMAC + expiración 15 min), mismo origen, así `<a download>`
      sigue funcionando en el frontend.
 
-## 5. Seguridad: problemas de la v1 corregidos
+## 5. Seguridad: problemas del código anterior corregidos
 
-| # | Problema en v1 | Riesgo | Corrección |
+| # | Problema anterior | Riesgo | Corrección |
 |---|---|---|---|
-| 1 | `JWT_SECRET` con valor por defecto en el código | Cualquiera podía falsificar sesiones de cualquier organización | Obligatorio (≥32) en producción, vía Secret Manager |
+| 1 | Secreto de sesión con valor por defecto en el código | Cualquiera podía falsificar sesiones de cualquier organización | Sesiones de Firebase Auth (tokens firmados por Google) |
 | 2 | Seed `admin@demo.com/demo1234` en cada arranque, también en producción | Cuenta admin con contraseña pública | Seed sólo en desarrollo |
 | 3 | Check-in manual, listado de check-ins y alergias sin verificar tenant | Una organización podía leer/modificar datos de otra | `tenant_event()` en todas las rutas |
 | 4 | Cualquier usuario podía crear usuarios con rol `admin` | Escalamiento de privilegios | Sólo `admin`; roles validados |
-| 5 | Nombres de invitados insertados con `innerHTML` sin escapar | XSS almacenado desde el registro público ⇒ robo del token del organizador | Saneamiento de `<` `>` en toda entrada (defensa en profundidad) |
+| 5 | Nombres de invitados insertados con `innerHTML` sin escapar | XSS almacenado desde el registro público ⇒ robo de la sesión del organizador | Escape de HTML en el frontend (`esc`, `jsArg` para argumentos en `onclick`) + saneamiento en el backend. Probado en navegador con nombres maliciosos |
 | 6 | Errores 500 devolvían la traza | Filtración de detalles internos | Respuesta genérica; traza sólo en Cloud Logging |
 | 7 | `/api/health` exponía rutas del servidor | Reconocimiento | Eliminado |
 | 8 | Endpoints públicos devolvían todas las columnas del evento | Filtración de `tenant_id`, `created_by`, settings | Lista blanca de campos |
 | 9 | `embed_url` de streaming sin validar | `javascript:` en iframe | Sólo `http(s)` |
-| 10 | Mismo email en dos organizaciones ⇒ login ambiguo | Acceso a la cuenta equivocada | Email único global atómico |
+| 10 | Mismo email en dos organizaciones ⇒ login ambiguo | Acceso a la cuenta equivocada | Email único (Firebase Auth) |
+| 11 | Sin límite de intentos de login ni de registros | Fuerza bruta, spam de registros | Bloqueo de Firebase Auth + límite de tasa por IP en registro público (30/10 min) y alta de organizaciones (10/h) |
+| 12 | Usuario desactivado conservaba acceso hasta que expirara el token (8 h) | Ex-empleados con acceso | Corte en ≤ 30 s y revocación de tokens |
+| 13 | Credenciales demo precargadas en el formulario de login | Credencial pública visible | Eliminadas |
+| 14 | Export CSV con datos de invitados tal cual | Inyección de fórmulas al abrir en Excel (`=HYPERLINK(...)`) | Prefijo `'` en celdas que empiezan con `= + - @` |
 
-## 6. Errores funcionales de la v1 corregidos
+## 6. Errores funcionales del código anterior corregidos
 
 - **Los QR no eran QR**: se dibujaba un patrón pseudoaleatorio que ningún lector podía
   decodificar. Ahora son QR estándar (`segno`).
@@ -128,6 +154,8 @@ provocaba bloqueos de ~20 s y rechazos masivos.
 - Horas guardadas en UTC sin zona ⇒ el navegador las mostraba desfasadas. Ahora ISO-8601 con `Z`.
 - Parámetros `limit`/`offset` no numéricos ⇒ error 500.
 - Fotos con orientación EXIF salían giradas; conservaban la ubicación GPS del teléfono.
+- Montos con `float` (0.1 + 0.2 ≠ 0.3); ahora centavos enteros con `Decimal`.
+- La búsqueda de invitados no encontraba apellidos con apóstrofe ("D'Angelo" buscando "angelo").
 
 ## 7. Costos (estimación, a validar con el uso real)
 
@@ -140,12 +168,19 @@ Firestore (50 k lecturas y 20 k escrituras por día) y Hosting. Costos que crece
   cambio de un costo pequeño mientras esté activo. Volver a 0 al terminar.
 - **Storage**: ~0.5 MB por foto procesada.
 
-## 8. Pendientes recomendados (siguiente fase)
+## 8. Límite de tasa: decisión consciente
 
-1. **Firebase Authentication / Identity Platform** en lugar del JWT propio: MFA, recuperación de
-   contraseña, bloqueo por intentos y revocación de sesiones. Requiere cambiar el login del frontend.
-2. **Escapar HTML en el frontend** (`app.html` usa `innerHTML` con datos): el saneamiento del
-   backend mitiga, pero la corrección de raíz está en el cliente.
-3. **Rate limiting** en login y registro público (Cloud Armor o App Check).
-4. Montos en **centavos enteros** si el módulo de presupuesto se usará para contabilidad.
-5. Revocar sesiones al desactivar un usuario (hoy el JWT vive hasta 8 h).
+El contador vive en Firestore (las instancias de Cloud Run no comparten memoria). La IP se toma
+del primer valor de `X-Forwarded-For`. Ese valor es falsificable, así que un atacante decidido
+puede evadir el límite. Se eligió así porque la alternativa (tomar una IP de proxy) arriesga
+agrupar a todos los invitados en una sola IP y **bloquear registros legítimos el día del
+evento**. Si se necesita protección fuerte contra bots: Cloud Armor (requiere balanceador, con
+costo mensual) o Firebase App Check con reCAPTCHA.
+
+## 9. Pendientes recomendados
+
+1. **App Check / Cloud Armor** si aparece abuso automatizado en el registro público.
+2. **Plantillas de correo** de Firebase Auth en español (consola → Authentication → Plantillas).
+3. **Dominio propio** en Firebase Hosting; actualizar `APP_URL` (va dentro de los QR) antes de
+   enviar invitaciones.
+4. **Alertas** en Cloud Monitoring: errores 5xx y latencia de `/api/checkin/scan`.

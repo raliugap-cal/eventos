@@ -1,7 +1,8 @@
 """Configuración centralizada, leída de variables de entorno.
 
-En Cloud Run los secretos (JWT_SECRET) se inyectan desde Secret Manager
+En Cloud Run los secretos (SIGNING_SECRET) se inyectan desde Secret Manager
 como variables de entorno; nunca deben ir en el código ni en el repo.
+La autenticación de usuarios la hace Firebase Authentication.
 """
 import os
 from dataclasses import dataclass, field
@@ -11,7 +12,7 @@ _BACKEND_DIR = Path(__file__).resolve().parent.parent
 _REPO_DIR = _BACKEND_DIR.parent
 
 # Valor inseguro sólo aceptado fuera de producción.
-_DEV_SECRET = 'dev-only-insecure-secret-change-me-0123456789'
+_DEV_SECRET = 'dev-only-insecure-signing-secret-0123456789'
 
 
 def _bool(name: str, default: bool = False) -> bool:
@@ -25,8 +26,16 @@ def _bool(name: str, default: bool = False) -> bool:
 class Config:
     env: str = field(default_factory=lambda: os.environ.get('APP_ENV', 'development'))
     port: int = field(default_factory=lambda: int(os.environ.get('PORT', '8080')))
-    jwt_secret: str = field(default_factory=lambda: os.environ.get('JWT_SECRET', ''))
-    jwt_ttl_hours: int = field(default_factory=lambda: int(os.environ.get('JWT_TTL_HOURS', '8')))
+    # Firma HMAC de URLs de descarga de fotos.
+    signing_secret: str = field(default_factory=lambda: os.environ.get('SIGNING_SECRET', ''))
+    # Configuración web de Firebase (no es secreta). En producción el frontend
+    # la toma de /__/firebase/init.json (Firebase Hosting); esto es respaldo/dev.
+    firebase_web_api_key: str = field(default_factory=lambda: os.environ.get('FIREBASE_WEB_API_KEY', ''))
+    firebase_auth_domain: str = field(default_factory=lambda: os.environ.get('FIREBASE_AUTH_DOMAIN', ''))
+    auth_emulator_host: str = field(default_factory=lambda: os.environ.get('FIREBASE_AUTH_EMULATOR_HOST', ''))
+    # Segundos que se cachea el perfil (tenant/rol) por instancia.
+    profile_cache_seconds: int = field(default_factory=lambda: int(os.environ.get('PROFILE_CACHE_SECONDS', '30')))
+    rate_limit_enabled: bool = field(default_factory=lambda: _bool('RATE_LIMIT_ENABLED', True))
     app_url: str = field(default_factory=lambda: os.environ.get('APP_URL', 'http://localhost:8080').rstrip('/'))
     gcp_project: str = field(default_factory=lambda: os.environ.get('GOOGLE_CLOUD_PROJECT', ''))
     firestore_database: str = field(default_factory=lambda: os.environ.get('FIRESTORE_DATABASE', '(default)'))
@@ -49,12 +58,14 @@ class Config:
 
     def validate(self) -> None:
         if self.is_production:
-            if not self.jwt_secret or len(self.jwt_secret) < 32:
-                raise RuntimeError('JWT_SECRET (>=32 caracteres) es obligatorio en producción')
+            if not self.signing_secret or len(self.signing_secret) < 32:
+                raise RuntimeError('SIGNING_SECRET (>=32 caracteres) es obligatorio en producción')
+            if self.auth_emulator_host:
+                raise RuntimeError('FIREBASE_AUTH_EMULATOR_HOST no puede estar definido en producción')
             if self.media_backend != 'gcs' or not self.media_bucket:
                 raise RuntimeError('En producción MEDIA_BACKEND=gcs y MEDIA_BUCKET son obligatorios')
-        elif not self.jwt_secret:
-            self.jwt_secret = _DEV_SECRET
+        elif not self.signing_secret:
+            self.signing_secret = _DEV_SECRET
 
 
 def load_config() -> Config:

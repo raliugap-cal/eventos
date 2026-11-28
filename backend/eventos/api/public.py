@@ -5,7 +5,7 @@ import secrets
 from flask import Blueprint, request
 from google.api_core.exceptions import AlreadyExists, Conflict
 
-from .. import db, media, services
+from .. import db, media, ratelimit, services
 from ..clients import fs
 from ..http import ApiError, body, clean, ok
 from ..qr import extract_token, qr_data_uri
@@ -160,6 +160,7 @@ def _register_lock_free(ev, gid, guest) -> str:
 
 @bp.post('/events/public/<eid>/register')
 def register(eid):
+    ratelimit.limit_by_ip('public_register', 30, 600)
     ev = db.public_event(eid)
     if not ev:
         raise ApiError('NOT_FOUND', 'Evento no disponible para registro', 404)

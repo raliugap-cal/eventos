@@ -1,19 +1,17 @@
 import io
 import threading
 
-from conftest import Api, png_bytes, register
+from conftest import Api, png_bytes, register, sign_in
 
 
-# ── Auth ────────────────────────────────────────────────────────────
+# ── Auth (Firebase Auth emulado) ────────────────────────────────────
 def test_register_login_me(client):
     api, user = register(client)
     assert user['role'] == 'admin' and user['tenant']['name'] == 'Acme'
-    r = client.post('/api/auth/login', json={'email': 'OWNER@acme.com', 'password': 'secreto123'})
-    assert r.status_code == 200 and r.json['token']
-    assert client.post('/api/auth/login', json={'email': 'owner@acme.com', 'password': 'mal'}).status_code == 401
-    assert client.post('/api/auth/login', json={'email': 'nadie@x.com', 'password': 'x'}).status_code == 401
+    assert sign_in('owner@acme.com', 'mal') is None
     me = api.get('/api/auth/me').json['user']
-    assert 'password_hash' not in me and me['tenant']['name'] == 'Acme'
+    assert me['email'] == 'owner@acme.com' and me['tenant']['name'] == 'Acme' and 'password_hash' not in me
+    assert client.post('/api/auth/login', json={}).status_code == 404  # el login lo hace Firebase Auth
 
 
 def test_email_unique_globally(client):
@@ -22,14 +20,68 @@ def test_email_unique_globally(client):
     assert r.status_code == 409
 
 
+def test_account_without_profile_is_rejected(client, app):
+    from firebase_admin import auth as fb_auth
+    from eventos.security import firebase_app
+    with app.app_context():
+        fb_auth.create_user(email='suelto@x.com', password='secreto123', app=firebase_app())
+    r = Api(client, sign_in('suelto@x.com')).get('/api/events')
+    assert r.status_code == 403 and r.json['error']['code'] == 'NO_PROFILE'
+
+
 def test_only_admin_creates_users_and_roles_validated(client):
     admin, _ = register(client)
     assert admin.post('/api/auth/users', {'name': 'S', 'email': 's@acme.com', 'password': 'secreto123', 'role': 'root'}).status_code == 400
     assert admin.post('/api/auth/users', {'name': 'S', 'email': 's@acme.com', 'password': 'secreto123', 'role': 'staff'}).status_code == 201
-    tok = client.post('/api/auth/login', json={'email': 's@acme.com', 'password': 'secreto123'}).json['token']
-    staff = Api(client, tok)
+    staff = Api(client, sign_in('s@acme.com'))
+    assert staff.get('/api/auth/me').json['user']['role'] == 'staff'
     assert staff.post('/api/auth/users', {'name': 'H', 'email': 'h@acme.com', 'password': 'secreto123', 'role': 'admin'}).status_code == 403
     assert len(admin.get('/api/auth/users').json['users']) == 2
+
+
+def test_deactivate_user_cuts_access_immediately(client):
+    admin, owner = register(client)
+    uid = admin.post('/api/auth/users', {'name': 'S', 'email': 's@acme.com', 'password': 'secreto123', 'role': 'organizer'}).json['id']
+    staff = Api(client, sign_in('s@acme.com'))
+    assert staff.get('/api/events').status_code == 200
+    assert admin.patch(f'/api/auth/users/{uid}', {'is_active': False}).json['user']['is_active'] == 0
+    assert staff.get('/api/events').status_code == 401          # token aún vigente, pero ya no entra
+    assert sign_in('s@acme.com') is None                        # cuenta deshabilitada en Firebase Auth
+    admin.patch(f'/api/auth/users/{uid}', {'is_active': True})
+    assert staff.get('/api/events').json['error']['code'] == 'TOKEN_REVOKED'  # el token viejo no revive
+    import time
+    time.sleep(1.2)
+    assert Api(client, sign_in('s@acme.com')).get('/api/events').status_code == 200
+
+
+def test_last_admin_cannot_be_removed(client):
+    admin, owner = register(client)
+    r = admin.patch(f'/api/auth/users/{owner["id"]}', {'role': 'staff'})
+    assert r.status_code == 409 and r.json['error']['code'] == 'LAST_ADMIN'
+    other, _ = register(client, 'eve@evil.com', 'Evil')
+    assert other.patch(f'/api/auth/users/{owner["id"]}', {'is_active': False}).status_code == 404
+
+
+def test_rate_limit_public_register(client, app, api, event):
+    eid = event['id']
+    api.put(f'/api/events/{eid}', {'capacity': 1000})
+    api.patch(f'/api/events/{eid}/status', {'status': 'published'})
+    app.config['APP'].rate_limit_enabled = True
+    try:
+        hdr = {'X-Forwarded-For': '203.0.113.7, 10.0.0.1'}
+        codes = [client.post(f'/api/events/public/{eid}/register', json={'first_name': f'G{i}'}, headers=hdr).status_code
+                 for i in range(31)]
+        assert codes.count(201) == 30 and codes[-1] == 429
+        # Otra IP no se ve afectada
+        assert client.post(f'/api/events/public/{eid}/register', json={'first_name': 'Z'},
+                           headers={'X-Forwarded-For': '198.51.100.2'}).status_code == 201
+    finally:
+        app.config['APP'].rate_limit_enabled = False
+
+
+def test_web_config(client):
+    d = client.get('/api/config').json
+    assert d['firebase']['projectId'] == 'demo-eventos' and d['authEmulator'].startswith('http://')
 
 
 def test_requires_token(client):
@@ -252,6 +304,10 @@ def test_vendors_and_budget(client, api, event):
     x = api.post(f'/api/events/{eid}/expenses', {'description': 'Rosas', 'amount': '300.555', 'category_id': cat['id'],
                                                  'vendor_id': v['id'], 'status': 'paid'}).json
     assert x['expense']['amount'] == 300.56 and x['expense']['vendor_name'] == 'Flores SA'
+    assert 'amount_cents' not in x['expense']
+    # 0.1 + 0.2 en float da 0.30000000000000004; en centavos es exacto
+    for amt in ('0.1', '0.2'):
+        api.post(f'/api/events/{eid}/expenses', {'description': 'c', 'amount': amt, 'status': 'cancelled'})
     assert x['summary']['total_spent'] == 300.56 and x['summary']['categories'][0]['spent'] == 300.56
     vb = api.get(f'/api/events/{eid}/vendors/{evid}/budget').json
     assert vb['spent'] == 300.56 and vb['remaining'] == 699.44  # v1 siempre daba spent=0

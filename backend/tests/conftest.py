@@ -1,11 +1,13 @@
-"""Las pruebas corren contra el EMULADOR de Firestore (no contra mocks), para
-validar transacciones, agregaciones y consultas reales:
+"""Las pruebas corren contra los EMULADORES de Firestore y Firebase Auth (no
+contra mocks), para validar consultas, concurrencia y tokens reales:
 
-    cd backend && firebase emulators:exec --only firestore --project demo-eventos "pytest -q"
+    cd backend && firebase emulators:exec --only firestore,auth --project demo-eventos "pytest -q"
 """
+import json
 import io
 import os
 import sys
+import urllib.error
 import urllib.request
 
 import pytest
@@ -17,8 +19,9 @@ PROJECT = 'demo-eventos'
 
 @pytest.fixture(scope='session')
 def app(tmp_path_factory):
-    if not os.environ.get('FIRESTORE_EMULATOR_HOST'):
-        pytest.skip('FIRESTORE_EMULATOR_HOST no definido: ejecutar con el emulador de Firestore')
+    if not os.environ.get('FIRESTORE_EMULATOR_HOST') or not os.environ.get('FIREBASE_AUTH_EMULATOR_HOST'):
+        pytest.skip('Ejecutar con los emuladores de Firestore y Auth')
+    os.environ['RATE_LIMIT_ENABLED'] = '0'
     os.environ['GOOGLE_CLOUD_PROJECT'] = PROJECT
     os.environ['MEDIA_BACKEND'] = 'local'
     os.environ['MEDIA_LOCAL_DIR'] = str(tmp_path_factory.mktemp('media'))
@@ -34,6 +37,11 @@ def clean_db(app):
     req = urllib.request.Request(
         f'http://{host}/emulator/v1/projects/{PROJECT}/databases/(default)/documents', method='DELETE')
     urllib.request.urlopen(req).read()
+    auth_host = os.environ['FIREBASE_AUTH_EMULATOR_HOST']
+    req = urllib.request.Request(f'http://{auth_host}/emulator/v1/projects/{PROJECT}/accounts', method='DELETE')
+    urllib.request.urlopen(req).read()
+    from eventos import security
+    security._cache.clear()
     yield
 
 
@@ -65,10 +73,23 @@ class Api:
         return self.c.delete(url, headers=self._h())
 
 
+def sign_in(email, password='secreto123'):
+    """Login real contra el emulador de Firebase Auth (como hace el navegador)."""
+    host = os.environ['FIREBASE_AUTH_EMULATOR_HOST']
+    req = urllib.request.Request(
+        f'http://{host}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key',
+        data=json.dumps({'email': email, 'password': password, 'returnSecureToken': True}).encode(),
+        headers={'Content-Type': 'application/json'}, method='POST')
+    try:
+        return json.loads(urllib.request.urlopen(req).read())['idToken']
+    except urllib.error.HTTPError:
+        return None
+
+
 def register(client, email='owner@acme.com', org='Acme'):
     r = client.post('/api/auth/register', json={'org_name': org, 'email': email, 'password': 'secreto123', 'name': 'Owner'})
     assert r.status_code == 201, r.json
-    return Api(client, r.json['token']), r.json['user']
+    return Api(client, sign_in(email)), r.json['user']
 
 
 @pytest.fixture

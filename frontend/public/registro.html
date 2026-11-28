@@ -199,6 +199,14 @@ textarea.form-control{resize:vertical;min-height:80px}
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 let eventId = null;
 let eventData = null;
 let selectedAllergies = [];
@@ -229,8 +237,8 @@ async function loadEvent() {
       document.getElementById('event-name').textContent = eventData.name;
       const meta = [];
       if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
-      if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${eventData.city}` : ''));
-      document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+      if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${esc(eventData.city)}` : ''));
+      document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${esc(m)}</span>`).join('');
     }
   } catch(e) {
     // Silently continue — event name loaded from URL param if any
@@ -325,13 +333,13 @@ async function submitRegistration() {
     const qrData = await qrR.json();
     qrImageData = qrData.qr?.image_data;
 
-    document.getElementById('success-name').textContent = `${body.first_name} ${body.last_name}`;
+    document.getElementById('success-name').textContent = `${body.first_name} ${body.last_name||''}`.trim();
     if (qrImageData) document.getElementById('qr-image').src = qrImageData;
     goStep(4);
     document.querySelector('.progress-steps').style.display = 'none';
 
   } catch(e) {
-    document.getElementById('step3-error').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    document.getElementById('step3-error').innerHTML = `<div class="alert alert-error">✕ ${esc(e.message)}</div>`;
     btn.disabled = false;
     btn.innerHTML = 'Completar registro';
   }

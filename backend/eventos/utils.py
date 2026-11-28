@@ -35,7 +35,11 @@ def search_keywords(*values) -> list:
     for v in values:
         if not v:
             continue
-        for word in re.split(r'[\s@._\-]+', normalize_term(str(v))):
+        norm = normalize_term(str(v))
+        # Palabras separadas por espacios Y por puntuación: "D'Angelo" se
+        # encuentra buscando "d'angelo", "angelo" o "dan…".
+        words = set(re.split(r'[\s@._\-]+', norm)) | set(re.split(r'[^0-9a-z]+', norm))
+        for word in words:
             word = word[:20]
             for i in range(2, len(word) + 1):
                 out.add(word[:i])

@@ -32,10 +32,10 @@ steps:
       - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID
       - --region=${_REGION}
       - --service-account=eventos-api@$PROJECT_ID.iam.gserviceaccount.com
-      # Público: Firebase Hosting lo invoca sin credenciales; la API autentica con JWT.
+      # Público: Firebase Hosting lo invoca sin credenciales; la API verifica el ID token de Firebase Auth.
       - --allow-unauthenticated
       - --set-env-vars=APP_ENV=production,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,MEDIA_BACKEND=gcs,MEDIA_BUCKET=$PROJECT_ID-eventos-media,APP_URL=${_APP_URL}
-      - --set-secrets=JWT_SECRET=eventos-jwt-secret:latest
+      - --set-secrets=SIGNING_SECRET=eventos-signing-secret:latest
       - --memory=1Gi
       - --cpu=1
       - --concurrency=40

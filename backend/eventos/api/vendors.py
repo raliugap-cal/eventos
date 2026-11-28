@@ -4,10 +4,10 @@ import secrets
 from flask import Blueprint
 
 from .. import db
-from ..http import ApiError, as_number, body, clean, clean_email, ok
+from ..http import ApiError, body, clean, clean_email, from_cents, ok, to_cents
 from ..security import require_auth, tenant_id
 from ..utils import new_id, now_iso
-from .budget import vendor_spent
+from .budget import vendor_spent_cents
 
 bp = Blueprint('vendors', __name__)
 
@@ -115,9 +115,18 @@ def get_vendor_budget(eid, evid):
     db.tenant_event(eid)
     _, ev = _event_vendor_or_404(eid, evid)
     vb = ev.get('budget')
-    spent = vendor_spent(eid, ev)
-    return ok({'vendor_budget': {**vb, 'event_vendor_id': evid} if vb else None,
-               'spent': spent, 'remaining': round((vb or {}).get('authorized', 0) - spent, 2)})
+    spent_c = vendor_spent_cents(eid, ev)
+    authorized_c = int((vb or {}).get('authorized_cents') or 0)
+    return ok({'vendor_budget': _ser_vb(evid, vb), 'spent': from_cents(spent_c),
+               'remaining': from_cents(authorized_c - spent_c)})
+
+
+def _ser_vb(evid, vb):
+    if not vb:
+        return None
+    out = db.without(vb, 'authorized_cents')
+    out.update({'event_vendor_id': evid, 'authorized': from_cents(vb.get('authorized_cents'))})
+    return out
 
 
 @bp.put('/events/<eid>/vendors/<evid>/budget')
@@ -127,8 +136,8 @@ def put_vendor_budget(eid, evid):
     ref, ev = _event_vendor_or_404(eid, evid)
     d = body()
     now = now_iso()
-    vb = {'authorized': round(as_number(d.get('authorized'), 0, 'authorized'), 2),
+    vb = {'authorized_cents': to_cents(d.get('authorized'), 'authorized'),
           'currency': clean(d.get('currency'), 3) or 'MXN', 'notes': clean(d.get('notes'), 2000),
           'created_at': (ev.get('budget') or {}).get('created_at', now), 'updated_at': now}
     ref.update({'budget': vb})
-    return ok({'vendor_budget': {'id': evid, 'event_vendor_id': evid, **vb}})
+    return ok({'vendor_budget': {'id': evid, **_ser_vb(evid, vb)}})

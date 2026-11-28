@@ -60,7 +60,7 @@ def clean_color(value, default='#6366f1'):
 
 
 def as_int01(value, default: int = 0) -> int:
-    """Booleano compatible con la API v1 (que devolvía 0/1 desde SQLite)."""
+    """Booleano como 0/1 (contrato que espera el frontend)."""
     if value is None:
         return default
     if isinstance(value, str):
@@ -78,6 +78,24 @@ def as_number(value, default=0.0, field='amount'):
     if n != n or n in (float('inf'), float('-inf')):
         raise ApiError('INVALID_NUMBER', f'{field} debe ser numérico')
     return n
+
+
+def to_cents(value, field='amount', default=0) -> int:
+    """Monto -> centavos enteros con Decimal (sin errores de punto flotante)."""
+    from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+    if value is None or value == '':
+        return default
+    try:
+        d = Decimal(str(value).strip().replace(',', ''))
+    except (InvalidOperation, ValueError):
+        raise ApiError('INVALID_NUMBER', f'{field} debe ser numérico')
+    if not d.is_finite() or abs(d) > Decimal('1e12'):
+        raise ApiError('INVALID_NUMBER', f'{field} fuera de rango')
+    return int((d * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+
+
+def from_cents(cents) -> float:
+    return round((cents or 0) / 100, 2)
 
 
 def as_opt_int(value, field='value', minimum=None):
