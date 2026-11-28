@@ -3,6 +3,7 @@ Firestore guarda el perfil (tenant y rol) en users/{uid}."""
 import time
 
 from firebase_admin import auth as fb_auth
+from firebase_admin.exceptions import FirebaseError
 from flask import Blueprint, current_app, g
 
 from .. import db, ratelimit
@@ -34,6 +35,19 @@ def _create_auth_user(email, password, name) -> str:
         raise ApiError('EMAIL_EXISTS', 'Email ya registrado', 409)
     except ValueError as e:
         raise ApiError('INVALID_DATA', str(e))
+    except FirebaseError as e:
+        # Errores de configuración del proyecto (no del usuario): se registran
+        # completos en Cloud Logging y se devuelve una causa entendible.
+        detail = f'{e.code}: {e}'
+        current_app.logger.error('Firebase Auth create_user falló: %s', detail)
+        if 'CONFIGURATION_NOT_FOUND' in detail:
+            msg = ('Firebase Authentication no está inicializado en el proyecto. En la consola de Firebase: '
+                   'Authentication → Comenzar → habilitar Correo electrónico/contraseña.')
+        elif e.code == 'PERMISSION_DENIED' or 'PERMISSION_DENIED' in detail:
+            msg = 'La API no tiene permiso para crear usuarios (rol Firebase Authentication Admin).'
+        else:
+            msg = 'Firebase Authentication no está disponible en este momento.'
+        raise ApiError('AUTH_UNAVAILABLE', msg, 503)
     return u.uid
 
 
