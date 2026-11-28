@@ -10,6 +10,9 @@ substitutions:
   _MIN_INSTANCES: "0"      # usar 1 el día del evento para evitar arranques en frío en el check-in
   _MAX_INSTANCES: "10"
 
+# Cuenta de despliegue dedicada (creada por infra/bootstrap.sh)
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/eventos-deployer@$PROJECT_ID.iam.gserviceaccount.com
+
 options:
   logging: CLOUD_LOGGING_ONLY
 
@@ -48,7 +51,7 @@ steps:
     entrypoint: bash
     args:
       - -c
-      - npx --yes firebase-tools@13 deploy --only hosting,firestore:rules,firestore:indexes,storage --project $PROJECT_ID --non-interactive
+      - npx --yes firebase-tools@13 deploy --only hosting,firestore:rules,firestore:indexes --project $PROJECT_ID --non-interactive
 
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID

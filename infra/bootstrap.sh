@@ -14,8 +14,6 @@ BUCKET="${PROJECT_ID}-eventos-media"
 SA="eventos-api@${PROJECT_ID}.iam.gserviceaccount.com"
 
 gcloud config set project "$PROJECT_ID"
-PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
-CB_SA="${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com"
 
 echo "▶ Habilitando APIs"
 gcloud services enable run.googleapis.com firestore.googleapis.com storage.googleapis.com \
@@ -59,34 +57,53 @@ fi
 gcloud secrets add-iam-policy-binding eventos-signing-secret --member="serviceAccount:${SA}" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 
-echo "▶ Permisos de Cloud Build para desplegar"
+echo "▶ Cuenta de despliegue para Cloud Build (explícita, no depende de la cuenta por defecto)"
+DEPLOYER="eventos-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+gcloud iam service-accounts describe "$DEPLOYER" >/dev/null 2>&1 || \
+  gcloud iam service-accounts create eventos-deployer --display-name="EventOS deploy (Cloud Build)"
 for ROLE in roles/run.admin roles/artifactregistry.writer roles/firebasehosting.admin \
-            roles/firebaserules.admin roles/datastore.indexAdmin roles/firebase.viewer; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${CB_SA}" \
+            roles/firebaserules.admin roles/datastore.indexAdmin roles/firebase.viewer \
+            roles/logging.logWriter roles/storage.objectViewer roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" \
     --role="$ROLE" --condition=None >/dev/null
 done
-gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:${CB_SA}" \
+# Para desplegar Cloud Run "como" la cuenta de la API
+gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:${DEPLOYER}" \
   --role=roles/iam.serviceAccountUser >/dev/null
 
-echo "▶ Firebase (vincular proyecto y activar login con email/contraseña)"
-npx --yes firebase-tools@13 projects:addfirebase "$PROJECT_ID" 2>/dev/null || true
+echo "▶ Firebase: vincular el proyecto, registrar la app web y activar email/contraseña"
+TOKEN="$(gcloud auth print-access-token)"
+FB=(-H "Authorization: Bearer ${TOKEN}" -H "x-goog-user-project: ${PROJECT_ID}" -H "Content-Type: application/json")
+# 1) Agregar Firebase al proyecto (si ya lo tiene, la API responde error y se ignora)
+curl -s -X POST "${FB[@]}" "https://firebase.googleapis.com/v1beta1/projects/${PROJECT_ID}:addFirebase" -d '{}' >/dev/null || true
+sleep 20
+# 2) App web (necesaria para que el navegador tenga la configuración / apiKey del login)
+if ! curl -sf "${FB[@]}" "https://firebase.googleapis.com/v1beta1/projects/${PROJECT_ID}/webApps" | grep -q '"appId"'; then
+  curl -s -X POST "${FB[@]}" "https://firebase.googleapis.com/v1beta1/projects/${PROJECT_ID}/webApps" \
+    -d '{"displayName":"EventOS Web"}' >/dev/null || true
+fi
+# 3) Login con email/contraseña
 AUTH_OK=0
-curl -sf -X PATCH \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "x-goog-user-project: ${PROJECT_ID}" -H "Content-Type: application/json" \
+curl -sf -X PATCH "${FB[@]}" \
   "https://identitytoolkit.googleapis.com/admin/v2/projects/${PROJECT_ID}/config?updateMask=signIn.email" \
   -d '{"signIn":{"email":{"enabled":true,"passwordRequired":true}}}' >/dev/null && AUTH_OK=1
+
+sed -i "s/REEMPLAZAR-ID-DE-PROYECTO/${PROJECT_ID}/" .firebaserc 2>/dev/null || true
 
 cat <<MSG
 
 ✅ Proyecto listo.
-Siguientes pasos:
 MSG
 if [ "$AUTH_OK" != 1 ]; then
-  echo "  ⚠ Activa a mano: Consola de Firebase → Authentication → Comenzar → Email/contraseña"
+  cat <<MSG
+  ⚠ Revisa en https://console.firebase.google.com/project/${PROJECT_ID} :
+     - Authentication → Comenzar → activar "Correo electrónico/contraseña"
+     - Configuración del proyecto → Tus apps: debe existir una app web
+MSG
 fi
 cat <<MSG
-  1) Poner el ID del proyecto en .firebaserc
-  2) Desplegar:  gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_URL=https://${PROJECT_ID}.web.app
-  3) Crear tu organización en https://${PROJECT_ID}.web.app/app.html → "Crear organización"
+Siguiente paso (despliegue, ~5-8 min):
+  gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_URL=https://${PROJECT_ID}.web.app
+
+Luego abre:  https://${PROJECT_ID}.web.app
 MSG
