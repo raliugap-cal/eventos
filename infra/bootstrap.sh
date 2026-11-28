@@ -86,6 +86,13 @@ done
 # Para desplegar Cloud Run "como" la cuenta de la API
 retry gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:${DEPLOYER}" \
   --role=roles/iam.serviceAccountUser
+# Bucket donde `gcloud builds submit` sube el código: permiso directo sobre el
+# bucket (además del de proyecto) para que Cloud Build pueda leer el código.
+SRC_BUCKET="gs://${PROJECT_ID}_cloudbuild"
+gcloud storage buckets describe "$SRC_BUCKET" >/dev/null 2>&1 || \
+  gcloud storage buckets create "$SRC_BUCKET" --location=US --uniform-bucket-level-access
+retry gcloud storage buckets add-iam-policy-binding "$SRC_BUCKET" --member="serviceAccount:${DEPLOYER}" \
+  --role=roles/storage.objectViewer
 
 echo "▶ Firebase: vincular el proyecto, registrar la app web y activar email/contraseña"
 TOKEN="$(gcloud auth print-access-token)"
@@ -118,7 +125,7 @@ if [ "$AUTH_OK" != 1 ]; then
 MSG
 fi
 cat <<MSG
-Siguiente paso (despliegue, ~5-8 min):
+Espera ~3 minutos (Google tarda en aplicar los permisos nuevos) y luego despliega (~5-8 min):
   gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_URL=https://${PROJECT_ID}.web.app
 
 Luego abre:  https://${PROJECT_ID}.web.app
