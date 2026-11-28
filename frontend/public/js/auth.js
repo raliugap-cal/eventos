@@ -38,6 +38,8 @@
     'auth/user-disabled': 'Usuario desactivado',
     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o restablece tu contraseña.',
     'auth/network-request-failed': 'Sin conexión. Revisa tu red.',
+    'auth/operation-not-allowed': 'El acceso con correo y contraseña no está activado en Firebase (Authentication → Método de acceso). Tu cuenta ya existe: actívalo e inicia sesión.',
+    'auth/configuration-not-found': 'Firebase Authentication no está inicializado en este proyecto.',
   };
   function friendly(e) { return new Error(MSG[e && e.code] || (e && e.message) || 'Error de autenticación'); }
 
