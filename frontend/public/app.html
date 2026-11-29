@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -201,6 +201,9 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 </style>
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 <div id="toast-container"></div>
@@ -292,6 +295,9 @@ function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 function vc(id) { return document.getElementById(id)?.checked || false; }
 function vs(id) { return document.getElementById(id)?.value || ''; }
 
+function statusLabel(s) {
+  return ({draft:'Borrador',published:'Publicado',live:'En vivo',ended:'Finalizado',archived:'Archivado'})[s] || s;
+}
 function statusBadge(s) {
   const m = {draft:['badge-muted','Borrador'],published:['badge-blue','Publicado'],live:['badge-lime','En vivo'],ended:['badge-red','Finalizado'],archived:['badge-muted','Archivado']};
   const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${esc(l)}</span>`;
@@ -304,9 +310,9 @@ function rsvpBadge(s) {
   const m = {confirmed:['badge-green','Confirmado'],pending:['badge-amber','Pendiente'],declined:['badge-red','Declinó'],waitlist:['badge-blue','En espera']};
   const [c,l] = m[s]||['badge-muted',s]; return `<span class="badge ${c}">${esc(l)}</span>`;
 }
-function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}); }
-function fmtDateTime(d) { if (!d) return ''; return new Date(d).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
-function fmtTime(d) { if (!d) return ''; return new Date(d).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString(EvPrefs.locale(),{day:'numeric',month:'short',year:'numeric'}); }
+function fmtDateTime(d) { if (!d) return ''; return new Date(d).toLocaleString(EvPrefs.locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function fmtTime(d) { if (!d) return ''; return new Date(d).toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'}); }
 function noEvent() { return `<div class="empty"><span class="empty-icon">🎟</span><div class="empty-text">Selecciona un evento primero</div><div class="empty-sub">Ve a Eventos y abre uno</div><br><button class="btn btn-primary" onclick="navigate('events')">Ver eventos</button></div>`; }
 function loading() { return `<div class="loading-page"><div class="spinner"></div><span>Cargando...</span></div>`; }
 function copyToClipboard(text) {
@@ -357,9 +363,10 @@ function renderShell() {
       <div class="sidebar-logo"><span class="logo-dot"></span>EventOS</div>
       <nav class="sidebar-nav">${nav}</nav>
       <div class="sidebar-footer">
+        <div class="ev-prefs" data-ev-prefs translate="no" style="margin-bottom:8px;justify-content:flex-start"></div>
         <div class="user-badge" onclick="logout()" title="Cerrar sesión">
           <div class="user-avatar">${ini}</div>
-          <div class="user-info"><div class="user-name">${esc(state.user?.name)}</div><div class="user-role">${esc(state.user?.role)} · Salir</div></div>
+          <div class="user-info"><div class="user-name">${esc(state.user?.name)}</div><div class="user-role">${esc(state.user?.role)} · <span>Salir</span></div></div>
         </div>
       </div>
     </aside>
@@ -481,7 +488,7 @@ async function renderDashboard(el) {
   </div>`;
   // Set topbar actions
   const tb = document.getElementById('topbar-actions');
-  if (tb) tb.innerHTML = `<button class="btn btn-amber btn-sm" onclick="showEventStatusModal('${state.currentEvent.id}','${state.currentEvent.status}')">Estado: ${state.currentEvent.status}</button><button class="btn btn-ghost btn-sm" onclick="showEventModal(${JSON.stringify(state.currentEvent).replace(/"/g,'&quot;')})">✏ Editar</button>`;
+  if (tb) tb.innerHTML = `<button class="btn btn-amber btn-sm" onclick="showEventStatusModal('${state.currentEvent.id}','${state.currentEvent.status}')">Estado: ${esc(statusLabel(state.currentEvent.status))}</button><button class="btn btn-ghost btn-sm" onclick="showEventModal(${JSON.stringify(state.currentEvent).replace(/"/g,'&quot;')})">✏ Editar</button>`;
 }
 
 // ══════════════════════════════════════════════════════
@@ -1328,6 +1335,7 @@ function showTeamModal() {
 // ══════════════════════════════════════════════════════
 function renderLogin() {
   return `<div class="auth-wrap"><div class="auth-card">
+    <div class="ev-prefs" data-ev-prefs translate="no" style="float:right"></div>
     <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
     <div class="auth-sub">Inicia sesión en tu cuenta</div>
     <div id="auth-err"></div>
@@ -1341,6 +1349,7 @@ function renderLogin() {
 
 function renderRegister() {
   return `<div class="auth-wrap"><div class="auth-card">
+    <div class="ev-prefs" data-ev-prefs translate="no" style="float:right"></div>
     <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
     <div class="auth-sub">Crea tu organización</div>
     <div id="auth-err"></div>
@@ -1399,6 +1408,8 @@ async function doRegister() {
 // ══════════════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════════════
+document.addEventListener('ev:lang', e => { e.preventDefault(); render(); });
+
 EvAuth.init().then(async auth => {
   if (!auth.currentUser) return navigate('login');
   try { await loadMe(); navigate('events'); } catch (e) { logout(); }
@@ -1761,7 +1772,7 @@ function renderExpensesRows(expenses, cur) {
       <td>${e.category_name ? `<span style="display:inline-flex;align-items:center;gap:4px"><span class="color-dot" style="background:${e.category_color||'#6366f1'}"></span><span style="font-size:12px">${esc(e.category_name)}</span></span>` : '—'}</td>
       <td style="font-weight:600;white-space:nowrap">${fmtMoney(e.amount, cur)}</td>
       <td><span class="badge ${sc}">${sl}</span></td>
-      <td style="font-size:11px;color:var(--muted)">${e.expense_date ? new Date(e.expense_date).toLocaleDateString('es',{day:'numeric',month:'short'}) : '—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${e.expense_date ? new Date(e.expense_date).toLocaleDateString(EvPrefs.locale(),{day:'numeric',month:'short'}) : '—'}</td>
       <td style="white-space:nowrap">
         <button class="btn btn-ghost btn-sm btn-icon" onclick="quickStatus('${e.id}')" title="Cambiar estado">⚡</button>
         <button class="btn btn-ghost btn-sm btn-icon" onclick="showExpenseModal(${JSON.stringify(e).replace(/"/g,'&quot;')})" title="Editar">✏</button>

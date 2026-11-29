@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +13,7 @@ body{font-family:var(--sans);background:var(--cream);color:var(--ink);-webkit-fo
 body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
 
 /* NAV */
-nav{background:rgba(247,243,238,0.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 36px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+nav{background:var(--nav-bg,rgba(247,243,238,0.94));backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 36px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
 .nav-brand{font-family:var(--serif);font-size:20px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
 .nav-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
 .nav-back{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink3);cursor:pointer;transition:color .2s;background:none;border:none;font-family:var(--sans)}
@@ -25,7 +25,7 @@ nav{background:rgba(247,243,238,0.94);backdrop-filter:blur(14px);border-bottom:1
 .event-title{font-family:var(--serif);font-size:clamp(32px,5vw,58px);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:10px}
 .event-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink3)}
 .event-meta span{display:flex;align-items:center;gap:5px}
-.access-bar{background:white;border:1px solid var(--gold-border);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;max-width:300px}
+.access-bar{background:var(--card,#fff);border:1px solid var(--gold-border);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;max-width:300px}
 .access-icon{font-size:28px}
 .access-name{font-family:var(--serif);font-size:15px;font-weight:700;margin-bottom:1px}
 .access-label{font-size:11px;color:var(--gold2);font-weight:500}
@@ -65,7 +65,7 @@ nav{background:rgba(247,243,238,0.94);backdrop-filter:blur(14px);border-bottom:1
 .locked-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px;filter:blur(3px);opacity:.4;pointer-events:none}
 .locked-preview-ph{height:100px;background:var(--cream2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px}
 .qr-input-wrap{display:flex;gap:8px;max-width:420px;margin:0 auto}
-.qr-field{flex:1;background:white;border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s;color:var(--ink)}
+.qr-field{flex:1;background:var(--card,#fff);border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s;color:var(--ink)}
 .qr-field:focus{border-color:var(--gold)}
 .qr-field::placeholder{color:var(--ink3)}
 .qr-err{font-size:12px;color:#c04a3a;margin-top:8px;display:none}
@@ -116,6 +116,9 @@ nav{background:rgba(247,243,238,0.94);backdrop-filter:blur(14px);border-bottom:1
 
 @media(max-width:640px){nav{padding:0 16px}.event-hero{padding:32px 16px 24px;grid-template-columns:1fr}.access-bar{display:none}.toolbar{padding:0 16px 16px}.gallery-section{padding:0 16px 40px}.lb-prev{left:-40px}.lb-next{right:-40px}}
 </style>
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 <div id="toast-wrap"></div>
@@ -261,7 +264,7 @@ async function loadGallery(eid) {
 
 function renderPage(eid, photoList, isLocked, totalCount) {
   const ev = currentEvent;
-  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es', {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString(EvPrefs.locale(), {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
   const guestName = ''; // Would come from token validation in a real scenario
 
   let html = `

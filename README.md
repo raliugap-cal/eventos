@@ -80,6 +80,22 @@ cd backend && npx firebase-tools emulators:exec --only firestore,auth --project 
 
 ---
 
+## Idiomas (español / inglés) y tema (claro / oscuro)
+
+Todas las páginas tienen un selector **🌙/☀️** (tema) y **EN/ES** (idioma): en el panel está en
+la barra lateral y en el login; en las páginas públicas es un botón flotante abajo a la derecha.
+La elección se guarda en el navegador. Si el visitante no ha elegido, el idioma se toma del
+navegador (español si está en español; inglés en otro caso). También se puede forzar con `?lang=en`.
+
+- `frontend/public/css/themes.css`: paletas. Las páginas oscuras (panel, registro, acceso) tienen
+  versión clara y las claras (landing, evento, galería) versión oscura, con contraste revisado.
+- `frontend/public/js/i18n.js`: aplica tema e idioma y traduce la interfaz al vuelo.
+- `frontend/public/js/i18n-en.js`: **diccionario español → inglés**. Al agregar texto nuevo a la
+  interfaz, agrega aquí su traducción (frase exacta). Las frases con números o nombres van en
+  `patterns`. Los datos capturados por usuarios (nombres, notas) nunca se traducen.
+
+---
+
 ## Despliegue en Google Cloud
 
 1. **Preparar el proyecto (una vez, con un usuario Owner).** Crea Firestore, bucket privado,

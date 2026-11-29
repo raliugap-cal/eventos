@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -67,6 +67,9 @@ textarea.form-control{resize:vertical;min-height:80px}
 .rsvp-opt .opt-label{font-size:14px;font-weight:600}
 .rsvp-opt .opt-sub{font-size:11px;color:var(--muted);margin-top:2px}
 </style>
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 
@@ -236,7 +239,7 @@ async function loadEvent() {
       eventData = (await r.json()).event;
       document.getElementById('event-name').textContent = eventData.name;
       const meta = [];
-      if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+      if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
       if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${esc(eventData.city)}` : ''));
       document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${esc(m)}</span>`).join('');
     }
