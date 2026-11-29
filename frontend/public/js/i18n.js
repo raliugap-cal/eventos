@@ -1,4 +1,4 @@
-/* EventOS — preferencias del usuario: tema (claro/oscuro) e idioma (es/en).
+/* Events-ia — preferencias del usuario: tema (claro/oscuro) e idioma (es/en).
  *
  * Se carga en <head> de forma síncrona para aplicar el tema ANTES de pintar
  * (sin destello). El idioma base del código es español; en inglés se traduce

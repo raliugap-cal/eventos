@@ -58,3 +58,11 @@ html[data-native="light"]:not([data-theme="dark"]) .ev-prefs--floating { color: 
 html[data-theme="light"] .ev-prefs--floating { color: #0f172a; }
 html[data-theme="dark"] .ev-prefs--floating { color: #f3ede4; }
 @media print { .ev-prefs { display: none !important; } }
+
+/* ── Marca Events-ia ───────────────────────────────────────────── */
+.brand-mark {
+  width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+  vertical-align: middle; object-fit: contain;  /* el espacio lo da el gap del contenedor */
+  box-shadow: 0 1px 3px rgba(0,0,0,.18);
+}
+.auth-logo .brand-mark { width: 34px; height: 34px; border-radius: 9px; }

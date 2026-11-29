@@ -1,4 +1,4 @@
-/* EventOS — diccionario español → inglés de la interfaz.
+/* Events-ia — diccionario español → inglés de la interfaz.
  * Las claves son el texto EXACTO en español (sin espacios alrededor). Los
  * prefijos de emoji/símbolos ("✓ ", "📅 ") y los sufijos ":", "…", "*" se
  * resuelven solos en i18n.js, así que basta con la frase base.
@@ -36,7 +36,7 @@ window.EV_I18N_EN = {
     'Finanzas': 'Finance', 'FINANZAS': 'FINANCE', 'Config': 'Settings', 'CONFIG': 'SETTINGS',
     'Check-in Scanner': 'Check-in Scanner', 'Rifas en vivo': 'Live raffles', 'Invitados': 'Guests', 'Zonas': 'Zones',
     'Proveedores': 'Vendors', 'Agenda': 'Schedule', 'Streaming': 'Streaming', 'Fotos & Galería': 'Photos & Gallery',
-    'Presupuesto': 'Budget', 'Equipo': 'Team', 'EventOS — Panel': 'EventOS — Dashboard',
+    'Presupuesto': 'Budget', 'Equipo': 'Team', 'Events-ia — Panel': 'Events-ia — Dashboard',
 
     // ── Login / registro de organización ───────────────────────
     'Inicia sesión en tu cuenta': 'Sign in to your account', 'Iniciar sesión': 'Sign in', 'Contraseña': 'Password',
@@ -206,7 +206,7 @@ window.EV_I18N_EN = {
     'La organización debe conservar al menos un administrador activo': 'The organization must keep at least one active administrator',
 
     // ── Páginas públicas: landing ───────────────────────────────
-    'EventOS — Eventos & Galerías': 'EventOS — Events & Galleries', 'Gestión y memorias de eventos sociales': 'Management and memories of social events',
+    'Events-ia — Eventos & Galerías': 'Events-ia — Events & Galleries', 'Gestión y memorias de eventos sociales': 'Management and memories of social events',
     'Plataforma de eventos y memorias': 'Events and memories platform', 'Galería de eventos': 'Event gallery', 'Eventos publicados': 'Published events',
     'Explorar eventos →': 'Explore events →', 'Panel admin →': 'Admin panel →', 'Para invitados': 'For guests', 'Cómo funciona': 'How it works',
     'El proceso': 'The process', 'Tres pasos para': 'Three steps to', 'tus memorias': 'your memories', 'Cada momento': 'Every moment',
@@ -225,11 +225,11 @@ window.EV_I18N_EN = {
     'Token no válido. Intenta de nuevo.': 'Invalid token. Please try again.', 'Token no válido. Verifica que lo hayas copiado correctamente.': 'Invalid token. Make sure you copied it correctly.',
     'Token inválido. Verifica que lo hayas copiado correctamente.': 'Invalid token. Make sure you copied it correctly.',
     'Hecho con ♥ para que cada momento dure para siempre.': 'Made with ♥ so every moment lasts forever.',
-    '© 2025 EventOS · Todos los derechos reservados.': '© 2025 EventOS · All rights reserved.', 'fotos esta semana': 'photos this week',
+    '© 2025 Events-ia · Todos los derechos reservados.': '© 2025 Events-ia · All rights reserved.', 'fotos esta semana': 'photos this week',
     'disponibles': 'available', 'foto': 'photo', 'fotos': 'photos',
 
     // ── Página del evento / galería pública ─────────────────────
-    'EventOS — Evento': 'EventOS — Event', 'Cargando evento...': 'Loading event...', 'Cargando evento…': 'Loading event…', 'Cargando galería…': 'Loading gallery…',
+    'Events-ia — Evento': 'Events-ia — Event', 'Cargando evento...': 'Loading event...', 'Cargando evento…': 'Loading event…', 'Cargando galería…': 'Loading gallery…',
     'Fotos': 'Photos', 'Galería de fotos': 'Photo gallery', 'Galería privada': 'Private gallery', 'Galería exclusiva para invitados': 'Guest-only gallery',
     'Esta galería es exclusiva para los invitados del evento.': 'This gallery is exclusive to event guests.', 'Acceso con QR de invitado': 'Guest QR access',
     'Ingresa el código QR que recibiste al registrarte para ver y descargar todas las fotos del evento.': 'Enter the QR code you received when you registered to view and download all the event photos.',
@@ -246,11 +246,11 @@ window.EV_I18N_EN = {
     'No se pudo determinar el evento. Verifica el enlace.': 'Could not determine the event. Check the link.', 'Error cargando galería': 'Error loading gallery',
     '¿Dónde está mi token? Abre el enlace': 'Where is my token? Open the link', '¿Dónde está mi token? Revisa el enlace': 'Where is my token? Check the link',
     'que recibiste al registrarte.': 'you received when you registered.', 'Todos los eventos': 'All events', '← Todos los eventos': '← All events',
-    '← Volver a todos los eventos': '← Back to all events', 'Galería — EventOS': 'Gallery — EventOS', 'Registrarme': 'Register', 'Mi QR': 'My QR',
+    '← Volver a todos los eventos': '← Back to all events', 'Galería — Events-ia': 'Gallery — Events-ia', 'Registrarme': 'Register', 'Mi QR': 'My QR',
     'Nombre del evento · 2025': 'Event name · 2025', 'En vivo ahora': 'Live now', 'Ver galería': 'View gallery',
 
     // ── Registro de invitado ────────────────────────────────────
-    'Registro de Invitado — EventOS': 'Guest Registration — EventOS', 'Registro de invitado': 'Guest registration',
+    'Registro de Invitado — Events-ia': 'Guest Registration — Events-ia', 'Registro de invitado': 'Guest registration',
     'Regístrate para recibir tu código QR de acceso y poder descargar las fotos del evento.': 'Register to receive your access QR code and download the event photos.',
     '¡Hola! Cuéntanos quién eres': 'Hi! Tell us who you are', 'Necesitamos tus datos para preparar tu acceso al evento': 'We need your details to prepare your event access',
     'Tu nombre aquí': 'Your name here', 'WhatsApp / Teléfono': 'WhatsApp / Phone', '¿Vienes en grupo o familia?': 'Are you coming as a group or family?',
@@ -270,7 +270,7 @@ window.EV_I18N_EN = {
     'Ya existe un registro con este email': 'A registration with this email already exists', 'El evento ha alcanzado su capacidad máxima': 'The event has reached its maximum capacity',
 
     // ── Acceso del invitado ─────────────────────────────────────
-    'Mi Acceso — EventOS': 'My Access — EventOS', 'Mi acceso al evento': 'My event access', 'Cargando tu acceso...': 'Loading your access...',
+    'Mi Acceso — Events-ia': 'My Access — Events-ia', 'Mi acceso al evento': 'My event access', 'Cargando tu acceso...': 'Loading your access...',
     'Error cargando acceso': 'Error loading access', 'El enlace de acceso no es válido o ha expirado': 'The access link is invalid or has expired',
     'Este código no es válido': 'This code is not valid', 'Pendiente de check-in': 'Pending check-in', 'Check-in realizado ✓': 'Checked in ✓',
     'Tu entrada ya fue registrada. ¡Disfruta el evento!': 'Your entry has been recorded. Enjoy the event!', 'Guardar como imagen': 'Save as image',
@@ -319,6 +319,6 @@ window.EV_I18N_EN = {
     [/^La solicitud excede (\d+) MB$/, (_, n) => `The request exceeds ${n} MB`],
     [/^Máximo (\d+) filas por importación$/, (_, n) => `Maximum ${n} rows per import`],
     [/^Rol inválido\. Opciones: (.+)$/, (_, o) => `Invalid role. Options: ${o}`],
-    [/^(.+) — Galería · EventOS$/, (_, n) => `${n} — Gallery · EventOS`],
+    [/^(.+) — Galería · Events-ia$/, (_, n) => `${n} — Gallery · Events-ia`],
   ],
 };

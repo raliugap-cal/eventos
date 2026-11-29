@@ -1,4 +1,4 @@
-/* EventOS — sesión con Firebase Authentication.
+/* Events-ia — sesión con Firebase Authentication.
  * Configuración: en producción la entrega Firebase Hosting en /__/firebase/init.json;
  * en desarrollo se usa /api/config (que además indica el emulador de Auth). */
 (function () {

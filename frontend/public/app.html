@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>EventOS — Panel</title>
+<title>Events-ia — Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Figtree:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -201,6 +201,12 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
 <link rel="stylesheet" href="/css/themes.css">
 <script src="/js/i18n-en.js"></script>
 <script src="/js/i18n.js"></script>
@@ -356,11 +362,11 @@ function renderShell() {
   const evPill = state.currentEvent
     ? `<div class="topbar-event-pill" onclick="navigate('events')" title="${esc(state.currentEvent.name)}">🎟 ${esc(state.currentEvent.name)}</div>`
     : `<div class="topbar-event-pill" onclick="navigate('events')" style="border-color:var(--border);background:transparent;color:var(--muted2)">Sin evento activo</div>`;
-  const pageLabel = navItems.find(n=>n.id===state.currentPage)?.label || 'EventOS';
+  const pageLabel = navItems.find(n=>n.id===state.currentPage)?.label || 'Events-ia';
   return `
   <div id="app">
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-logo"><span class="logo-dot"></span>EventOS</div>
+      <div class="sidebar-logo"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
       <nav class="sidebar-nav">${nav}</nav>
       <div class="sidebar-footer">
         <div class="ev-prefs" data-ev-prefs translate="no" style="margin-bottom:8px;justify-content:flex-start"></div>
@@ -1336,7 +1342,7 @@ function showTeamModal() {
 function renderLogin() {
   return `<div class="auth-wrap"><div class="auth-card">
     <div class="ev-prefs" data-ev-prefs translate="no" style="float:right"></div>
-    <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
+    <div class="auth-logo"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
     <div class="auth-sub">Inicia sesión en tu cuenta</div>
     <div id="auth-err"></div>
     <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="login-email" autocomplete="email"></div>
@@ -1350,7 +1356,7 @@ function renderLogin() {
 function renderRegister() {
   return `<div class="auth-wrap"><div class="auth-card">
     <div class="ev-prefs" data-ev-prefs translate="no" style="float:right"></div>
-    <div class="auth-logo"><span class="logo-dot" style="width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)"></span>EventOS</div>
+    <div class="auth-logo"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
     <div class="auth-sub">Crea tu organización</div>
     <div id="auth-err"></div>
     <div class="form-group"><label class="form-label req">Nombre de la organización</label><input class="form-control" id="reg-org" placeholder="Mi empresa de eventos"></div>

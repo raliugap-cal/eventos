@@ -1,4 +1,4 @@
-# EventOS — Plataforma de gestión de eventos sociales
+# Events-ia — Plataforma de gestión de eventos sociales
 
 Corre 100 % en **Google Cloud + Firebase**:
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Galería — EventOS</title>
+<title>Galería — Events-ia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
 <style>
@@ -116,6 +116,12 @@ nav{background:var(--nav-bg,rgba(247,243,238,0.94));backdrop-filter:blur(14px);b
 
 @media(max-width:640px){nav{padding:0 16px}.event-hero{padding:32px 16px 24px;grid-template-columns:1fr}.access-bar{display:none}.toolbar{padding:0 16px 16px}.gallery-section{padding:0 16px 40px}.lb-prev{left:-40px}.lb-next{right:-40px}}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
 <link rel="stylesheet" href="/css/themes.css">
 <script src="/js/i18n-en.js"></script>
 <script src="/js/i18n.js"></script>
@@ -124,7 +130,7 @@ nav{background:var(--nav-bg,rgba(247,243,238,0.94));backdrop-filter:blur(14px);b
 <div id="toast-wrap"></div>
 
 <nav>
-  <div class="nav-brand"><span class="nav-dot"></span>EventOS</div>
+  <div class="nav-brand"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
   <button class="nav-back" onclick="window.location='/landing.html'">← Todos los eventos</button>
 </nav>
 
@@ -226,7 +232,7 @@ async function init() {
     if (!r.ok) throw new Error('not found');
     const data = await r.json();
     currentEvent = data.event;
-    document.title = `${currentEvent.name} — Galería · EventOS`;
+    document.title = `${currentEvent.name} — Galería · Events-ia`;
   } catch(e) {
     content.innerHTML = renderError('Evento no disponible', 'Este evento no existe o no está disponible.');
     return;
