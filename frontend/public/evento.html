@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EventOS — Evento</title>
+<title>Events-ia — Evento</title>
 <meta name="description" content="Detalles del evento, streaming en vivo y galería de fotos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@ img{max-width:100%;display:block}
 body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
 
 /* ── NAV ── */
-nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 36px}
+nav{position:sticky;top:0;z-index:200;background:var(--nav-bg,rgba(247,243,238,.94));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 36px}
 .nav-brand{font-family:var(--serif);font-size:20px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:9px;text-decoration:none}
 .nav-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
 .nav-right{display:flex;gap:16px;align-items:center}
@@ -34,12 +34,12 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 .nav-link:hover{color:var(--ink)}
 .live-pill{display:flex;align-items:center;gap:6px;background:var(--red);color:white;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:transform .2s}
 .live-pill:hover{transform:translateY(-1px)}
-.live-dot{width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 0 8px rgba(255,255,255,.8);animation:pulse 1.5s infinite}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);animation:pulse 1.5s infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
 
 /* ── HERO ── */
 .hero{position:relative;min-height:500px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);z-index:0}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#1a1714 0%,#3d3830 100%);z-index:0}
 .hero-bg-img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.35}
 .hero-gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(26,23,20,1) 0%,rgba(26,23,20,.7) 40%,rgba(26,23,20,.2) 100%);z-index:1}
 .hero-content{position:relative;z-index:2;padding:48px 36px 40px;max-width:1100px;margin:0 auto;width:100%}
@@ -55,7 +55,7 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 .tag-end{background:rgba(107,99,88,.3);color:rgba(247,243,238,.6);border-color:rgba(107,99,88,.4)}
 
 /* ── TABS ── */
-.tabs-bar{background:white;border-bottom:1px solid var(--border);position:sticky;top:60px;z-index:100}
+.tabs-bar{background:var(--card,#fff);border-bottom:1px solid var(--border);position:sticky;top:60px;z-index:100}
 .tabs-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
 .tabs-inner::-webkit-scrollbar{display:none}
 .tab-btn{padding:14px 22px;font-size:14px;font-weight:500;color:var(--ink3);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-space:nowrap;font-family:var(--sans);display:flex;align-items:center;gap:7px}
@@ -75,7 +75,7 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 
 /* ── SIDEBAR ── */
 .sidebar{display:flex;flex-direction:column;gap:16px}
-.sidebar-card{background:white;border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.sidebar-card{background:var(--card,#fff);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
 .sidebar-card-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin-bottom:14px}
 .info-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);align-items:flex-start}
 .info-row:last-child{border-bottom:none}
@@ -93,7 +93,7 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 .stream-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#1a1714 0%,#2d2820 100%)}
 .stream-placeholder-icon{font-size:52px;opacity:.5}
 .stream-placeholder-text{color:rgba(247,243,238,.5);font-size:15px;text-align:center;line-height:1.6}
-.stream-info{background:white;border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px}
+.stream-info{background:var(--card,#fff);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px}
 .stream-info-icon{font-size:28px;flex-shrink:0}
 .stream-info-title{font-weight:600;font-size:14px;margin-bottom:3px}
 .stream-info-sub{font-size:13px;color:var(--ink3)}
@@ -106,7 +106,7 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 .sched-icon{font-size:16px;width:24px;text-align:center;flex-shrink:0;padding-top:1px}
 
 /* ── GALLERY SECTION ── */
-.gallery-unlock{background:white;border:1px solid var(--border);border-radius:14px;padding:32px;text-align:center;margin-bottom:20px}
+.gallery-unlock{background:var(--card,#fff);border:1px solid var(--border);border-radius:14px;padding:32px;text-align:center;margin-bottom:20px}
 .gallery-lock-icon{font-size:48px;margin-bottom:12px;display:block;opacity:.5}
 .gallery-unlock h3{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:8px}
 .gallery-unlock p{font-size:14px;color:var(--ink3);margin-bottom:20px;line-height:1.6}
@@ -135,9 +135,9 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 /* ── ABOUT SECTION ── */
 .about-content{font-size:15px;line-height:1.8;color:var(--ink2)}
 .about-content p{margin-bottom:14px}
-.about-desc{background:white;border-radius:12px;padding:20px;border:1px solid var(--border);margin-bottom:16px;font-size:15px;line-height:1.8;color:var(--ink2)}
+.about-desc{background:var(--card,#fff);border-radius:12px;padding:20px;border:1px solid var(--border);margin-bottom:16px;font-size:15px;line-height:1.8;color:var(--ink2)}
 .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.detail-item{background:white;border:1px solid var(--border);border-radius:10px;padding:16px}
+.detail-item{background:var(--card,#fff);border:1px solid var(--border);border-radius:10px;padding:16px}
 .detail-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
 .detail-value{font-size:15px;font-weight:600}
 .detail-sub{font-size:12px;color:var(--ink3);margin-top:2px}
@@ -171,6 +171,15 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 @keyframes shim{0%{background-position:200%}100%{background-position:-200%}}
 @media(max-width:640px){nav{padding:0 16px}.hero-content{padding:32px 16px 28px}.tabs-inner{padding:0 16px}.main{padding:16px}.detail-grid{grid-template-columns:1fr}.lb-prev{left:-38px}.lb-next{right:-38px}}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 <div id="toasts"></div>
@@ -192,7 +201,7 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 
 <!-- NAV -->
 <nav>
-  <a class="nav-brand" href="/landing.html"><span class="nav-dot"></span>EventOS</a>
+  <a class="nav-brand" href="/landing.html"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</a>
   <div class="nav-right" id="nav-right">
     <span class="nav-link" onclick="scrollToSection('stream')">📡 En vivo</span>
     <span class="nav-link" onclick="scrollToSection('photos')">📸 Fotos</span>
@@ -258,6 +267,14 @@ nav{position:sticky;top:0;z-index:200;background:rgba(247,243,238,.94);backdrop-
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 const params = new URLSearchParams(location.search);
 const EVENT_ID = params.get('e') || '';
 let QR_TOKEN = params.get('t') || localStorage.getItem('ev_qr_token') || '';
@@ -325,23 +342,23 @@ async function init() {
       await tryUnlockPhotos(QR_TOKEN, false);
     }
   } catch(e) {
-    document.getElementById('hero-title').innerHTML = `<span style="color:white">Error: ${e.message}</span>`;
+    document.getElementById('hero-title').innerHTML = `<span style="color:white">Error: ${esc(e.message)}</span>`;
   }
 }
 
 // ── HERO ───────────────────────────────────────────────────────
 function renderHero() {
   const ev = eventData;
-  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
-  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'}) : '';
 
   document.getElementById('hero-eyebrow').textContent = ev.gallery_title || ev.name;
   document.getElementById('hero-title').textContent = ev.name;
 
   const meta = [];
   if (dateStr) meta.push(`📅 ${dateStr}${timeStr ? ` · ${timeStr}` : ''}`);
-  if (ev.venue_name) meta.push(`📍 ${ev.venue_name}${ev.city ? `, ${ev.city}` : ''}`);
-  document.getElementById('hero-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+  if (ev.venue_name) meta.push(`📍 ${esc(ev.venue_name)}${ev.city ? `, ${esc(ev.city)}` : ''}`);
+  document.getElementById('hero-meta').innerHTML = meta.map(m => `<span>${esc(m)}</span>`).join('');
 
   const statusMap = { live: ['tag-live','● EN VIVO'], published: ['tag-pub','Próximo'], ended: ['tag-end','Finalizado'] };
   const [sc, sl] = statusMap[ev.status] || ['tag-pub', ev.status];
@@ -356,7 +373,7 @@ function renderHero() {
       <span class="live-pill" onclick="scrollToSection('stream')">${liveDot} VER EN VIVO</span>`;
   }
 
-  document.title = `${ev.name} — EventOS`;
+  document.title = `${ev.name} — Events-ia`;
 
   // Update hero bg
   const heroEl = document.getElementById('event-hero');
@@ -369,8 +386,8 @@ function renderAbout() {
   const dateStart = ev.starts_at ? new Date(ev.starts_at) : null;
   const dateEnd = ev.ends_at ? new Date(ev.ends_at) : null;
 
-  const fmtDate = d => d ? d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
-  const fmtTime = d => d ? d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+  const fmtDate = d => d ? d.toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const fmtTime = d => d ? d.toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'}) : '';
 
   let schedHtml = '';
   if (scheduleData.length > 0) {
@@ -378,12 +395,12 @@ function renderAbout() {
     schedHtml = `
     <div style="margin-top:24px">
       <div class="section-title" style="font-size:18px;margin-bottom:14px">📅 Programa del evento</div>
-      <div style="background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden">
+      <div style="background:var(--card,#fff);border:1px solid var(--border);border-radius:12px;overflow:hidden">
         ${scheduleData.filter(s=>s.is_public).map(s=>`
         <div class="schedule-item" style="padding:12px 18px">
           <div class="sched-icon">${icons[s.type]||'•'}</div>
           <div class="schedule-time">${fmtTime(new Date(s.starts_at))}</div>
-          <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+          <div class="schedule-body"><h4>${esc(s.title)}</h4>${s.description?`<p>${esc(s.description)}</p>`:''}</div>
         </div>`).join('')}
       </div>
     </div>`;
@@ -391,12 +408,12 @@ function renderAbout() {
 
   document.getElementById('about-content').innerHTML = `
   ${ev.description||ev.gallery_desc ? `
-  <div class="about-desc">${ev.description || ev.gallery_desc}</div>` : ''}
+  <div class="about-desc">${esc(ev.description || ev.gallery_desc)}</div>` : ''}
 
   <div class="detail-grid">
     ${dateStart ? `<div class="detail-item"><div class="detail-label">Fecha</div><div class="detail-value">${fmtDate(dateStart)}</div><div class="detail-sub">${fmtTime(dateStart)}${dateEnd?` — ${fmtTime(dateEnd)}`:''}</div></div>` : ''}
-    ${ev.venue_name ? `<div class="detail-item"><div class="detail-label">Lugar</div><div class="detail-value">${ev.venue_name}</div><div class="detail-sub">${ev.city||''}</div></div>` : ''}
-    ${ev.venue_address ? `<div class="detail-item" style="grid-column:span 2"><div class="detail-label">Dirección</div><div class="detail-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div>` : ''}
+    ${ev.venue_name ? `<div class="detail-item"><div class="detail-label">Lugar</div><div class="detail-value">${esc(ev.venue_name)}</div><div class="detail-sub">${esc(ev.city||'')}</div></div>` : ''}
+    ${ev.venue_address ? `<div class="detail-item" style="grid-column:span 2"><div class="detail-label">Dirección</div><div class="detail-value" style="font-size:13px;font-weight:400">${esc(ev.venue_address)}</div></div>` : ''}
   </div>
 
   ${schedHtml}
@@ -420,9 +437,9 @@ function renderStream() {
   if (s?.embed_url) {
     embedUrl = s.embed_url;
   } else if (s?.stream_id && s?.provider === 'youtube') {
-    embedUrl = `https://www.youtube.com/embed/${s.stream_id}?autoplay=1&rel=0`;
+    embedUrl = `https://www.youtube.com/embed/${esc(s.stream_id)}?autoplay=1&rel=0`;
   } else if (s?.stream_id && s?.provider === 'vimeo') {
-    embedUrl = `https://player.vimeo.com/video/${s.stream_id}?autoplay=1`;
+    embedUrl = `https://player.vimeo.com/video/${esc(s.stream_id)}?autoplay=1`;
   }
 
   const isLive = ev?.status === 'live' && s?.is_live;
@@ -451,7 +468,7 @@ function renderStream() {
 
   el.innerHTML = `
   <div class="stream-container">
-    ${finalUrl ? `<iframe class="stream-iframe" src="${finalUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
+    ${finalUrl ? `<iframe class="stream-iframe" src="${esc(finalUrl)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
     : `<div class="stream-placeholder"><span class="stream-placeholder-icon">📡</span><span class="stream-placeholder-text">Streaming no disponible</span></div>`}
   </div>
   <div class="stream-info">
@@ -472,8 +489,8 @@ function renderStreamSchedule() {
     ${scheduleData.filter(s=>s.is_public).map(s=>`
     <div class="schedule-item">
       <div class="sched-icon">${icons[s.type]||'•'}</div>
-      <div class="schedule-time">${new Date(s.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</div>
-      <div class="schedule-body"><h4>${s.title}</h4>${s.description?`<p>${s.description}</p>`:''}</div>
+      <div class="schedule-time">${new Date(s.starts_at).toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="schedule-body"><h4>${esc(s.title)}</h4>${s.description?`<p>${esc(s.description)}</p>`:''}</div>
     </div>`).join('')}
   </div>`;
 }
@@ -516,7 +533,7 @@ async function renderPhotos() {
     const badge = document.getElementById('photos-count');
     if (data.total_count > 0) { badge.textContent = data.total_count; badge.style.display = 'inline-flex'; }
   } catch(e) {
-    el.innerHTML = `<div class="loading-block"><span>Error cargando galería: ${e.message}</span></div>`;
+    el.innerHTML = `<div class="loading-block"><span>Error cargando galería: ${esc(e.message)}</span></div>`;
   }
 }
 
@@ -595,9 +612,9 @@ function renderUnlockedGallery(photos) {
   <div class="gallery-grid" id="gallery-grid">
     ${photos.map((p,i) => `
     <div class="gallery-item" onclick="openLB(${i})">
-      ${p.thumb_data ? `<img src="${p.thumb_data}" alt="${p.caption||''}" loading="lazy">` : `<div style="height:120px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>`}
+      ${p.thumb_data ? `<img src="${p.thumb_data}" alt="${esc(p.caption||'')}" loading="lazy">` : `<div style="height:120px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>`}
       <div class="gallery-item-overlay">
-        <button class="dl-btn" onclick="event.stopPropagation();dlPhoto('${p.id}','${p.filename||'foto.jpg'}')" title="Descargar">⬇</button>
+        <button class="dl-btn" onclick="event.stopPropagation();dlPhoto('${p.id}','${esc(p.filename||'foto.jpg')}')" title="Descargar">⬇</button>
       </div>
     </div>`).join('')}
   </div>`;
@@ -606,8 +623,8 @@ function renderUnlockedGallery(photos) {
 // ── SIDEBAR ───────────────────────────────────────────────────
 function renderSidebar() {
   const ev = eventData;
-  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
-  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+  const dateStr = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
+  const timeStr = ev.starts_at ? new Date(ev.starts_at).toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'}) : '';
   const isLive = ev.status === 'live';
   const isUpcoming = ev.status === 'published';
 
@@ -615,18 +632,18 @@ function renderSidebar() {
   ${isLive ? `
   <div class="sidebar-card" style="background:var(--red);color:white;border-color:var(--red)">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-      <span class="live-dot" style="background:white"></span>
+      <span class="live-dot" style="background:#fff"></span>
       <span style="font-size:13px;font-weight:700;letter-spacing:.06em">EVENTO EN VIVO</span>
     </div>
     <div style="font-size:12px;opacity:.85;margin-bottom:14px">El evento está ocurriendo ahora mismo</div>
-    <button class="register-btn" style="background:white;color:var(--red)" onclick="switchTab('stream')">📡 Ver transmisión en vivo</button>
+    <button class="register-btn" style="background:var(--card,#fff);color:var(--red)" onclick="switchTab('stream')">📡 Ver transmisión en vivo</button>
   </div>` : ''}
 
   <div class="sidebar-card">
     <div class="sidebar-card-title">Detalles del evento</div>
     ${dateStr ? `<div class="info-row"><div class="info-icon">📅</div><div class="info-body"><div class="info-label">Fecha y hora</div><div class="info-value">${dateStr}</div><div class="info-sub">${timeStr}</div></div></div>` : ''}
-    ${ev.venue_name ? `<div class="info-row"><div class="info-icon">📍</div><div class="info-body"><div class="info-label">Lugar</div><div class="info-value">${ev.venue_name}</div><div class="info-sub">${ev.city||''}</div></div></div>` : ''}
-    ${ev.venue_address ? `<div class="info-row"><div class="info-icon">🗺</div><div class="info-body"><div class="info-label">Dirección</div><div class="info-value" style="font-size:13px;font-weight:400">${ev.venue_address}</div></div></div>` : ''}
+    ${ev.venue_name ? `<div class="info-row"><div class="info-icon">📍</div><div class="info-body"><div class="info-label">Lugar</div><div class="info-value">${esc(ev.venue_name)}</div><div class="info-sub">${esc(ev.city||'')}</div></div></div>` : ''}
+    ${ev.venue_address ? `<div class="info-row"><div class="info-icon">🗺</div><div class="info-body"><div class="info-label">Dirección</div><div class="info-value" style="font-size:13px;font-weight:400">${esc(ev.venue_address)}</div></div></div>` : ''}
     ${ev.photo_count > 0 ? `<div class="info-row"><div class="info-icon">📸</div><div class="info-body"><div class="info-label">Galería de fotos</div><div class="info-value">${ev.photo_count} fotos</div><div class="info-sub">Acceso con QR de invitado</div></div></div>` : ''}
   </div>
 

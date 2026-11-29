@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Registro de Invitado — EventOS</title>
+<title>Registro de Invitado — Events-ia</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#080a0f;--surface:#161b28;--surface2:#1c2235;--lime:#b8ff35;--lime-dim:rgba(184,255,53,0.1);--lime-border:rgba(184,255,53,0.2);--white:#e8ecf4;--muted:#5c6480;--muted2:#8892b0;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--red:#ef4444;--green:#10b981;--amber:#f59e0b}
@@ -67,11 +67,20 @@ textarea.form-control{resize:vertical;min-height:80px}
 .rsvp-opt .opt-label{font-size:14px;font-weight:600}
 .rsvp-opt .opt-sub{font-size:11px;color:var(--muted);margin-top:2px}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 
 <div class="hero-bar">
-  <div class="logo"><span class="logo-dot"></span> EventOS</div>
+  <div class="logo"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
   <span style="font-size:12px;color:var(--muted)">Registro de invitado</span>
 </div>
 
@@ -199,6 +208,14 @@ textarea.form-control{resize:vertical;min-height:80px}
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 let eventId = null;
 let eventData = null;
 let selectedAllergies = [];
@@ -228,9 +245,9 @@ async function loadEvent() {
       eventData = (await r.json()).event;
       document.getElementById('event-name').textContent = eventData.name;
       const meta = [];
-      if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
-      if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${eventData.city}` : ''));
-      document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${m}</span>`).join('');
+      if (eventData.starts_at) meta.push('📅 ' + new Date(eventData.starts_at).toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+      if (eventData.venue_name) meta.push('📍 ' + eventData.venue_name + (eventData.city ? `, ${esc(eventData.city)}` : ''));
+      document.getElementById('event-meta').innerHTML = meta.map(m => `<span>${esc(m)}</span>`).join('');
     }
   } catch(e) {
     // Silently continue — event name loaded from URL param if any
@@ -325,13 +342,13 @@ async function submitRegistration() {
     const qrData = await qrR.json();
     qrImageData = qrData.qr?.image_data;
 
-    document.getElementById('success-name').textContent = `${body.first_name} ${body.last_name}`;
+    document.getElementById('success-name').textContent = `${body.first_name} ${body.last_name||''}`.trim();
     if (qrImageData) document.getElementById('qr-image').src = qrImageData;
     goStep(4);
     document.querySelector('.progress-steps').style.display = 'none';
 
   } catch(e) {
-    document.getElementById('step3-error').innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    document.getElementById('step3-error').innerHTML = `<div class="alert alert-error">✕ ${esc(e.message)}</div>`;
     btn.disabled = false;
     btn.innerHTML = 'Completar registro';
   }

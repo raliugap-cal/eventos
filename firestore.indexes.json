@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "photos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "is_public", "order": "ASCENDING" },
+        { "fieldPath": "sort_order", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "guests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "zone_id", "order": "ASCENDING" },
+        { "fieldPath": "checked_in", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "guests", "fieldPath": "allergies", "indexes": [] },
+    { "collectionGroup": "guests", "fieldPath": "metadata", "indexes": [] },
+    { "collectionGroup": "guests", "fieldPath": "dietary_notes", "indexes": [] },
+    { "collectionGroup": "raffles", "fieldPath": "winners", "indexes": [] },
+    { "collectionGroup": "import_batches", "fieldPath": "error_details", "indexes": [] },
+    { "collectionGroup": "events", "fieldPath": "description", "indexes": [] },
+    { "collectionGroup": "rate_limits", "fieldPath": "expire_at", "indexes": [] }
+  ]
+}

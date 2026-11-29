@@ -1,0 +1,57 @@
+# Despliegue continuo: Cloud Build -> Artifact Registry -> Cloud Run -> Firebase Hosting
+#
+# Manual:   gcloud builds submit --config cloudbuild.yaml --substitutions=_APP_URL=https://TU-DOMINIO
+# Trigger:  crear un trigger de Cloud Build sobre la rama principal del repo.
+substitutions:
+  _REGION: us-central1
+  _SERVICE: eventos-api
+  _REPO: eventos
+  _APP_URL: https://REEMPLAZAR.web.app
+  _MIN_INSTANCES: "0"      # usar 1 el día del evento para evitar arranques en frío en el check-in
+  _MAX_INSTANCES: "10"
+
+# Cuenta de despliegue dedicada (creada por infra/bootstrap.sh)
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/eventos-deployer@$PROJECT_ID.iam.gserviceaccount.com
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID", "backend"]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID"]
+
+  - id: deploy-api
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID
+      - --region=${_REGION}
+      - --service-account=eventos-api@$PROJECT_ID.iam.gserviceaccount.com
+      # Público: Firebase Hosting lo invoca sin credenciales; la API verifica el ID token de Firebase Auth.
+      - --allow-unauthenticated
+      - --set-env-vars=APP_ENV=production,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,MEDIA_BACKEND=gcs,MEDIA_BUCKET=$PROJECT_ID-eventos-media,APP_URL=${_APP_URL}
+      - --set-secrets=SIGNING_SECRET=eventos-signing-secret:latest
+      - --memory=1Gi
+      - --cpu=1
+      - --concurrency=40
+      - --timeout=120
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+
+  - id: deploy-firebase
+    name: node:22
+    entrypoint: bash
+    args:
+      - -c
+      - npx --yes firebase-tools@13 deploy --only hosting,firestore:rules,firestore:indexes --project $PROJECT_ID --non-interactive
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:$BUILD_ID

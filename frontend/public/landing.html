@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EventOS — Eventos & Galerías</title>
+<title>Events-ia — Eventos & Galerías</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@ html{scroll-behavior:smooth}
 body{font-family:var(--sans);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{text-decoration:none;color:inherit}
 body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.6}
-nav{position:sticky;top:0;z-index:100;background:rgba(247,243,238,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between}
+nav{position:sticky;top:0;z-index:100;background:var(--nav-bg,rgba(247,243,238,0.92));backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between}
 .nav-brand{font-family:var(--serif);font-size:22px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
 .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--gold-border)}
 .nav-links{display:flex;gap:28px;align-items:center}
@@ -43,7 +43,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(247,243,238,0.92);backdrop
 .section-sub{font-size:14px;color:var(--ink3);line-height:1.7;font-weight:300}
 .section-hdr{margin-bottom:44px}
 .events-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
-.ev-card{background:white;border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .3s,box-shadow .3s;cursor:pointer}
+.ev-card{background:var(--card,#fff);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .3s,box-shadow .3s;cursor:pointer}
 .ev-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
 .ev-cover{position:relative;height:200px;background:var(--cream2);overflow:hidden}
 .ev-cover img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
@@ -71,7 +71,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(247,243,238,0.92);backdrop
 .how-step p{font-size:13px;color:rgba(247,243,238,.55);line-height:1.7;font-weight:300}
 .qr-bg{padding:72px 40px;background:var(--cream2)}
 .qr-inner{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
-.qr-card{background:white;border-radius:18px;padding:28px;box-shadow:var(--shadow-lg);text-align:center}
+.qr-card{background:var(--card,#fff);border-radius:18px;padding:28px;box-shadow:var(--shadow-lg);text-align:center}
 .qr-icon{width:120px;height:120px;border:2px solid var(--gold-border);border-radius:10px;margin:0 auto 14px;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:44px}
 .qr-name{font-family:var(--serif);font-size:17px;font-weight:700;margin-bottom:3px}
 .qr-event{font-size:12px;color:var(--ink3);margin-bottom:12px}
@@ -83,7 +83,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(247,243,238,0.92);backdrop
 .modal-title{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
 .modal-sub{font-size:13px;color:var(--ink3);margin-bottom:22px;line-height:1.6}
 .f-label{display:block;font-size:11px;font-weight:500;color:var(--ink2);margin-bottom:5px;letter-spacing:.04em;text-transform:uppercase}
-.f-input{width:100%;background:white;border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--ink);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s}
+.f-input{width:100%;background:var(--card,#fff);border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--ink);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s}
 .f-input:focus{border-color:var(--gold)}
 .f-input::placeholder{color:var(--ink3)}
 .f-err{font-size:12px;color:var(--red-accent);margin-top:4px;display:none}
@@ -114,12 +114,21 @@ footer{background:var(--ink);color:var(--cream);padding:44px 40px 28px}
 .f-bottom{max-width:1160px;margin:0 auto;border-top:1px solid rgba(247,243,238,.1);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11px;color:rgba(247,243,238,.25)}
 @media(max-width:860px){nav{padding:0 20px}.nav-links{display:none}.hero{grid-template-columns:1fr;padding:56px 20px 44px;gap:32px}.hero-right{display:none}.section{padding:56px 20px}.how-bg{padding:56px 20px}.how-steps{grid-template-columns:1fr}.qr-bg{padding:56px 20px}.qr-inner{grid-template-columns:1fr}.events-grid{grid-template-columns:1fr}footer{padding:36px 20px 20px}}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 <div id="toast-wrap"></div>
 
 <nav>
-  <div class="nav-brand"><span class="nav-dot"></span>EventOS</div>
+  <div class="nav-brand"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
   <div class="nav-links">
     <a href="#eventos">Eventos</a>
     <a href="#como-funciona">Cómo funciona</a>
@@ -216,11 +225,11 @@ footer{background:var(--ink);color:var(--cream);padding:44px 40px 28px}
 
 <footer>
   <div class="f-top">
-    <div><div class="f-brand">EventOS</div><div class="f-tag">Gestión y memorias de eventos sociales</div></div>
+    <div><div class="f-brand">Events-ia</div><div class="f-tag">Gestión y memorias de eventos sociales</div></div>
     <div class="f-col"><h4>Para invitados</h4><a href="#eventos">Ver eventos</a><a href="#qr-acceso">Acceder con QR</a><a href="/registro.html">Registrarme</a></div>
     <div class="f-col"><h4>Organizadores</h4><a href="/app.html">Panel de control</a><a href="/app.html">Crear evento</a><a href="/app.html">Subir fotos</a></div>
   </div>
-  <div class="f-bottom"><span>© 2025 EventOS · Todos los derechos reservados.</span><span>Hecho con ♥ para que cada momento dure para siempre.</span></div>
+  <div class="f-bottom"><span>© 2025 Events-ia · Todos los derechos reservados.</span><span>Hecho con ♥ para que cada momento dure para siempre.</span></div>
 </footer>
 
 <!-- QR MODAL -->
@@ -243,6 +252,14 @@ footer{background:var(--ink);color:var(--cream);padding:44px 40px 28px}
 
 <script>
 const API='/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 
 function showToast(msg){const e=document.createElement('div');e.className='toast';e.textContent=msg;document.getElementById('toast-wrap').appendChild(e);setTimeout(()=>{e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(()=>e.remove(),300)},3000)}
 
@@ -274,7 +291,7 @@ async function submitQR(){
 
 function getEmoji(name){const n=(name||'').toLowerCase();if(n.includes('boda')||n.includes('matrim'))return'💍';if(n.includes('quince')||n.includes(' xv'))return'🌹';if(n.includes('cumple'))return'🎂';if(n.includes('gala'))return'🏆';if(n.includes('corp'))return'🏢';if(n.includes('grad'))return'🎓';return'🎉'}
 
-function fmtDate(d){if(!d)return'';return new Date(d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}
+function fmtDate(d){if(!d)return'';return new Date(d).toLocaleDateString(EvPrefs.locale(),{day:'numeric',month:'long',year:'numeric'})}
 
 async function loadEvents(){
   const cont=document.getElementById('events-container');
@@ -291,14 +308,14 @@ async function loadEvents(){
       const has=e.photo_count>0;
       return `<div class="ev-card" onclick="window.location='/galeria.html?e=${e.id}'">
         <div class="ev-cover">
-          ${e.cover_thumb?`<img src="${e.cover_thumb}" alt="${e.name}" loading="lazy">`:`<div class="ev-cover-ph">${getEmoji(e.name)}</div>`}
+          ${e.cover_thumb?`<img src="${e.cover_thumb}" alt="${esc(e.name)}" loading="lazy">`:`<div class="ev-cover-ph">${getEmoji(e.name)}</div>`}
           <span class="ev-badge ${sc}">${sl2}</span>
           ${has?`<span class="ev-photo-badge">📸 ${e.photo_count}</span>`:''}
         </div>
         <div class="ev-body">
           <div class="ev-date">${fmtDate(e.starts_at)}</div>
-          <div class="ev-title">${e.name}</div>
-          ${e.venue_name||e.city?`<div class="ev-venue">📍 ${[e.venue_name,e.city].filter(Boolean).join(', ')}</div>`:''}
+          <div class="ev-title">${esc(e.name)}</div>
+          ${e.venue_name||e.city?`<div class="ev-venue">📍 ${esc([e.venue_name,e.city].filter(Boolean).join(', '))}</div>`:''}
         </div>
         <div class="ev-foot">
           <span class="ev-foot-label">${has?`${e.photo_count} foto${e.photo_count!==1?'s':''} disponibles`:'Galería próximamente'}</span>
@@ -307,7 +324,7 @@ async function loadEvents(){
       </div>`;
     }).join('')}</div>`;
     setTimeout(()=>{document.querySelectorAll('.ev-card').forEach((c,i)=>{c.style.opacity='0';c.style.transform='translateY(18px)';c.style.transition=`opacity .45s ${i*.07}s ease,transform .45s ${i*.07}s ease`;setTimeout(()=>{c.style.opacity='1';c.style.transform='none'},50)})},50);
-  }catch(ex){cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">⚠</span><div class="empty-t">Error</div><div class="empty-s">${ex.message}</div></div>`}
+  }catch(ex){cont.innerHTML=`<div class="empty-wrap"><span class="empty-ic">⚠</span><div class="empty-t">Error</div><div class="empty-s">${esc(ex.message)}</div></div>`}
 }
 
 loadEvents();

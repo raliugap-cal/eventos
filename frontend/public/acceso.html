@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-native="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi Acceso — EventOS</title>
+<title>Mi Acceso — Events-ia</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#080a0f;--surface:#161b28;--lime:#b8ff35;--lime-dim:rgba(184,255,53,0.1);--lime-border:rgba(184,255,53,0.2);--white:#e8ecf4;--muted:#5c6480;--muted2:#8892b0;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--green:#10b981;--amber:#f59e0b;--red:#ef4444}
@@ -39,11 +39,20 @@ body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--white);mi
 .agenda-title{font-size:13px;font-weight:500}
 .agenda-desc{font-size:12px;color:var(--muted2);margin-top:2px}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1747c4">
+<link rel="stylesheet" href="/css/themes.css">
+<script src="/js/i18n-en.js"></script>
+<script src="/js/i18n.js"></script>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="logo"><span class="logo-dot"></span> EventOS</div>
+  <div class="logo"><img class="brand-mark" src="/img/mark-64.png" alt="" width="26" height="26">Events-ia</div>
   <span style="font-size:12px;color:var(--muted);margin-left:auto">Mi acceso al evento</span>
 </div>
 
@@ -56,6 +65,14 @@ body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--white);mi
 
 <script>
 const API = '/api';
+
+// Escape de HTML para TODO dato que se inserta con innerHTML (anti-XSS).
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Argumento de texto dentro de onclick="fn(...)": literal JSON + escape de atributo.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+
 const params = new URLSearchParams(window.location.search);
 const token = params.get('t');
 
@@ -71,7 +88,7 @@ async function load() {
     const data = await r.json();
 
     if (!data.valid) {
-      root.innerHTML = `<div class="error-state"><div class="error-icon">❌</div><div class="error-msg">QR no válido</div><div style="font-size:13px;color:var(--muted)">${data.reason || 'Este código no es válido'}</div></div>`;
+      root.innerHTML = `<div class="error-state"><div class="error-icon">❌</div><div class="error-msg">QR no válido</div><div style="font-size:13px;color:var(--muted)">${esc(data.reason || 'Este código no es válido')}</div></div>`;
       return;
     }
 
@@ -86,25 +103,25 @@ async function load() {
     } catch(e) {}
 
     const statusBadge = data.is_used
-      ? `<span class="badge badge-green">✓ Check-in realizado · ${data.checked_in_at ? new Date(data.checked_in_at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : ''}</span>`
+      ? `<span class="badge badge-green">✓ Check-in realizado · ${data.checked_in_at ? new Date(data.checked_in_at).toLocaleTimeString(EvPrefs.locale(),{hour:'2-digit',minute:'2-digit'}) : ''}</span>`
       : `<span class="badge badge-amber">⏳ Pendiente de check-in</span>`;
 
     root.innerHTML = `
     <div class="qr-wrap">
       ${qrImg ? `<img src="${qrImg}" class="qr-img" alt="Tu QR">` : `<div style="width:200px;height:200px;border-radius:12px;border:2px solid var(--border2);background:var(--surface);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:48px">📱</div>`}
-      <div class="guest-name">${data.guest_name || 'Invitado'}</div>
+      <div class="guest-name">${esc(data.guest_name || 'Invitado')}</div>
       <div style="margin:8px 0 20px">${statusBadge}</div>
       <div style="text-align:left;border-top:1px solid var(--border);padding-top:16px">
-        ${data.event_name ? `<div class="info-row"><span class="info-label">Evento</span><span class="info-val">${data.event_name}</span></div>` : ''}
-        ${data.venue ? `<div class="info-row"><span class="info-label">Lugar</span><span class="info-val">${data.venue}</span></div>` : ''}
-        ${data.starts_at ? `<div class="info-row"><span class="info-label">Fecha</span><span class="info-val">${new Date(data.starts_at).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>` : ''}
-        ${data.zone ? `<div class="info-row"><span class="info-label">Zona</span><span class="info-val">📍 ${data.zone}</span></div>` : ''}
-        ${data.allergies?.length ? `<div class="info-row"><span class="info-label">Alergias</span><div>${data.allergies.map(a=>`<span class="allergy-chip">⚠ ${a}</span>`).join('')}</div></div>` : ''}
+        ${data.event_name ? `<div class="info-row"><span class="info-label">Evento</span><span class="info-val">${esc(data.event_name)}</span></div>` : ''}
+        ${data.venue ? `<div class="info-row"><span class="info-label">Lugar</span><span class="info-val">${esc(data.venue)}</span></div>` : ''}
+        ${data.starts_at ? `<div class="info-row"><span class="info-label">Fecha</span><span class="info-val">${new Date(data.starts_at).toLocaleDateString(EvPrefs.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>` : ''}
+        ${data.zone ? `<div class="info-row"><span class="info-label">Zona</span><span class="info-val">📍 ${esc(data.zone)}</span></div>` : ''}
+        ${data.allergies?.length ? `<div class="info-row"><span class="info-label">Alergias</span><div>${data.allergies.map(a=>`<span class="allergy-chip">⚠ ${esc(a)}</span>`).join('')}</div></div>` : ''}
       </div>
       ${!data.is_used ? '<button class="download-btn" onclick="downloadPage()">⬇ Guardar como imagen</button>' : '<div style="margin-top:16px;font-size:13px;color:var(--muted);text-align:center">Tu entrada ya fue registrada. ¡Disfruta el evento!</div>'}
     </div>`;
   } catch(e) {
-    root.innerHTML = `<div class="error-state"><div class="error-icon">⚠</div><div class="error-msg">Error cargando acceso</div><div style="font-size:13px;color:var(--muted)">${e.message}</div></div>`;
+    root.innerHTML = `<div class="error-state"><div class="error-icon">⚠</div><div class="error-msg">Error cargando acceso</div><div style="font-size:13px;color:var(--muted)">${esc(e.message)}</div></div>`;
   }
 }
 

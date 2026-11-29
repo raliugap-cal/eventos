@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Las fotos se sirven a través de la API (miniaturas cacheadas por la CDN y
+// descargas con URL firmada). Ningún cliente accede directo al bucket.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
